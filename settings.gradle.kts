@@ -14,5 +14,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "solidping-android"
+rootProject.name = "solidping-android-agent"
 include(":app")
