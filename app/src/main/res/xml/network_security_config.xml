@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Cleartext only to the agent's own loopback health endpoint, which the service polls.
+     The agent process (Go) is not bound by this file: it applies its own rule on
+     SP_AGENT_SERVER_URL (https, unless the user typed an http:// URL). -->
+<network-security-config>
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+    </domain-config>
+</network-security-config>

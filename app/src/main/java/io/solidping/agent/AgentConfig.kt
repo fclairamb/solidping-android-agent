@@ -52,6 +52,10 @@ class AgentConfig(private val context: Context) {
             "HOME" to context.filesDir.absolutePath,
             "TMPDIR" to context.cacheDir.absolutePath,
         )
+        // An http:// URL is the user's explicit choice of cleartext (a LAN server, a test).
+        if (serverUrl.startsWith("http://", ignoreCase = true)) {
+            env["SP_AGENT_ALLOW_INSECURE_SERVER"] = "true"
+        }
         if (!enrolled && enrollmentToken.isNotBlank()) {
             env["SP_AGENT_ENROLLMENT_TOKEN"] = enrollmentToken
         }

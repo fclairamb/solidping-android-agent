@@ -48,12 +48,31 @@ class MainActivity : AppCompatActivity() {
             Toast.makeText(this, R.string.reset_done, Toast.LENGTH_LONG).show()
         }
 
+        if (BuildConfig.DEBUG) applyDebugExtras(intent)
+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
             ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS) !=
             PackageManager.PERMISSION_GRANTED
         ) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        if (BuildConfig.DEBUG) applyDebugExtras(intent)
+    }
+
+    /**
+     * Debug builds only: configure and start from adb, for the end-to-end test.
+     * `adb shell am start -n io.solidping.agent/.MainActivity --es serverUrl URL --es token spe_... --ez start true`
+     */
+    private fun applyDebugExtras(intent: Intent?) {
+        val extras = intent?.extras ?: return
+        extras.getString("serverUrl")?.let { config.serverUrl = it; binding.serverUrl.setText(it) }
+        extras.getString("token")?.let { config.enrollmentToken = it; binding.token.setText(it) }
+        extras.getString("name")?.let { config.agentName = it; binding.agentName.setText(it) }
+        if (extras.getBoolean("start") && config.startable) AgentService.start(this)
     }
 
     override fun onResume() {
