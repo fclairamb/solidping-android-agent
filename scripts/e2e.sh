@@ -40,7 +40,7 @@ adb logcat -v time -s SolidPingAgent:V > agent-logcat.txt &
 LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2>/dev/null || true' EXIT
 adb shell am start -W -n io.solidping.agent/.MainActivity \
-  --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name "$AGENT_NAME" --ez start true
+  --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name "$(printf %s "$AGENT_NAME" | sed 's/ /\\ /g')" --ez start true
 
 log "wait for the agent to enroll"
 for _ in $(seq 60); do
