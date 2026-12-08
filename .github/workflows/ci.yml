@@ -55,6 +55,14 @@ jobs:
       matrix:
         # 23: minSdk, the oldest phones. 29: no exec from app storage. 34: foreground service types.
         api-level: [23, 29, 34]
+        include:
+          # The API 23 Google APIs image never booted on the hosted runners (20 min): plain AOSP.
+          - api-level: 23
+            target: default
+          - api-level: 29
+            target: google_apis
+          - api-level: 34
+            target: google_apis
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -86,7 +94,7 @@ jobs:
         with:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
-          target: google_apis
+          target: ${{ matrix.target }}
           disable-animations: true
           # API 23 images boot slowly on the hosted runners (timed out at the default 600 s).
           emulator-boot-timeout: 1200
