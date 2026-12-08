@@ -32,9 +32,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v5
 
       - name: Build the agent binaries (NDK, cgo) and the debug APK
-        run: make apk
-        env:
-          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+        # The runner image exports ANDROID_NDK_LATEST_HOME (the Makefile's default NDK).
+        run: make apk ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
 
       - name: Binary sizes
         run: ls -la app/src/main/jniLibs/*/ app/build/outputs/apk/debug/
