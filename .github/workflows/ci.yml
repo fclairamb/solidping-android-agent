@@ -53,12 +53,12 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 23: minSdk, the oldest phones. 29: no exec from app storage. 34: foreground service types.
-        api-level: [23, 29, 34]
+        # 24: the oldest that boots here (API 23 images, minSdk, never booted on the hosted
+        # runners, Google APIs or AOSP). 29: no exec from app storage. 34: foreground service types.
+        api-level: [24, 29, 34]
         include:
-          # The API 23 Google APIs image never booted on the hosted runners (20 min): plain AOSP.
-          - api-level: 23
-            target: default
+          - api-level: 24
+            target: google_apis
           - api-level: 29
             target: google_apis
           - api-level: 34
@@ -96,8 +96,7 @@ jobs:
           arch: x86_64
           target: ${{ matrix.target }}
           disable-animations: true
-          # API 23 images boot slowly on the hosted runners (timed out at the default 600 s).
-          emulator-boot-timeout: 1200
+          emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: scripts/e2e.sh apk/app-debug.apk
 
