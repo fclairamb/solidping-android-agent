@@ -63,6 +63,9 @@ jobs:
             target: google_apis
           - api-level: 34
             target: google_apis
+            # Store screenshots and the foreground-service demo video come from this one.
+            capture: true
+            profile: pixel_6
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -95,10 +98,14 @@ jobs:
           api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: ${{ matrix.target }}
+          profile: ${{ matrix.profile }}
           disable-animations: true
           emulator-boot-timeout: 900
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: scripts/e2e.sh apk/app-debug.apk
+        env:
+          STORE_CAPTURE: ${{ matrix.capture && '1' || '' }}
+          AGENT_NAME: ${{ matrix.capture && 'Office phone' || 'e2e-emulator' }}
 
       - name: Server log
         if: always()
@@ -109,5 +116,12 @@ jobs:
         with:
           name: e2e-logs-api${{ matrix.api-level }}
           path: agent-logcat.txt
+          if-no-files-found: ignore
+
+      - uses: actions/upload-artifact@v5
+        if: matrix.capture
+        with:
+          name: store-capture
+          path: store-capture/
           if-no-files-found: ignore
 

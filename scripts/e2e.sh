@@ -13,6 +13,8 @@ AGENT_SERVER_URL=${AGENT_SERVER_URL:-http://10.0.2.2:4000}
 ORG=test
 REGION=phone
 DEADLINE_SECONDS=${DEADLINE_SECONDS:-300}
+# The store screenshots show it: CI sets a realistic one where it captures them.
+AGENT_NAME=${AGENT_NAME:-e2e-emulator}
 
 log() { echo "== $*" >&2; }
 
@@ -38,15 +40,15 @@ adb logcat -v time -s SolidPingAgent:V > agent-logcat.txt &
 LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2>/dev/null || true' EXIT
 adb shell am start -W -n io.solidping.agent/.MainActivity \
-  --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name e2e-emulator --ez start true
+  --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name "$AGENT_NAME" --ez start true
 
 log "wait for the agent to enroll"
 for _ in $(seq 60); do
-  N=$(api GET "/api/v1/orgs/$ORG/agents" | jq '[.data[]? | select(.name == "e2e-emulator")] | length')
+  N=$(api GET "/api/v1/orgs/$ORG/agents" | jq --arg n "$AGENT_NAME" '[.data[]? | select(.name == $n)] | length')
   [ "$N" -ge 1 ] && break
   sleep 5
 done
-api GET "/api/v1/orgs/$ORG/agents" | jq '.data[]? | select(.name == "e2e-emulator")'
+api GET "/api/v1/orgs/$ORG/agents" | jq --arg n "$AGENT_NAME" '.data[]? | select(.name == $n)'
 [ "${N:-0}" -ge 1 ] || { echo "agent did not enroll"; cat agent-logcat.txt; exit 1; }
 
 # A private-region-only check needs an enrolled agent to seal to: create the checks now.
@@ -87,4 +89,7 @@ done
 if grep -q "health: connected" agent-logcat.txt; then log "app health probe: connected"; else log "FAIL app health probe never saw the agent connected"; fail=1; fi
 # ICMP from the emulator depends on the emulator's user-mode network: reported, not required.
 log "icmp: ${STATUS[icmp]:-no result} (informational)"
+if [ $fail -eq 0 ] && [ "${STORE_CAPTURE:-}" = 1 ]; then
+  "$(dirname "$0")/store-capture.sh" store-capture || log "store capture failed (informational)"
+fi
 exit $fail
