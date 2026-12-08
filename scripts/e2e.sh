@@ -1,0 +1,86 @@
+#!/usr/bin/env bash
+# End-to-end test: a SolidPing server in test mode on the host, the debug APK on an emulator.
+# The agent enrolls into a private region and must run its checks: HTTP by hostname (DNS through
+# the cgo resolver), HTTP to the host, ICMP (unprivileged ping socket).
+#
+# Needs: a server on localhost:4000 (SP_RUNMODE=test), a booted emulator on adb, APK in $1.
+set -euo pipefail
+
+APK=${1:?usage: e2e.sh app-debug.apk}
+API=${SOLIDPING_TEST_URL:-http://localhost:4000}
+# What the emulator sees as the host's loopback.
+AGENT_SERVER_URL=${AGENT_SERVER_URL:-http://10.0.2.2:4000}
+ORG=test
+REGION=phone
+DEADLINE_SECONDS=${DEADLINE_SECONDS:-300}
+
+log() { echo "== $*" >&2; }
+
+api() { # api METHOD PATH [JSON]
+  curl -fsS -X "$1" "$API$2" -H "Authorization: Bearer $TOKEN" -H 'Content-Type: application/json' ${3:+-d "$3"}
+}
+
+log "login"
+TOKEN=$(curl -fsS -X POST "$API/api/v1/auth/login" -H 'Content-Type: application/json' \
+  -d "{\"org\":\"$ORG\",\"email\":\"test@test.com\",\"password\":\"test\"}" | jq -r .accessToken)
+test -n "$TOKEN" && test "$TOKEN" != null
+
+log "private region @$REGION and enrollment token"
+api POST "/api/v1/orgs/$ORG/private-regions" "{\"slug\":\"$REGION\",\"name\":\"Phone\"}" >/dev/null
+ENROLL=$(api POST "/api/v1/orgs/$ORG/agent-enrollment-tokens" "{\"regionSlug\":\"$REGION\"}" | jq -r .token)
+case "$ENROLL" in spe_*) ;; *) echo "no enrollment token: $ENROLL"; exit 1 ;; esac
+
+log "install and start the app"
+adb install -r "$APK"
+adb shell pm grant io.solidping.agent android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+adb logcat -c
+adb logcat -v time -s SolidPingAgent:V > agent-logcat.txt &
+LOGCAT_PID=$!
+trap 'kill $LOGCAT_PID 2>/dev/null || true' EXIT
+adb shell am start -W -n io.solidping.agent/.MainActivity \
+  --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name e2e-emulator --ez start true
+
+log "wait for the agent to enroll"
+for _ in $(seq 60); do
+  N=$(api GET "/api/v1/orgs/$ORG/agents" | jq '[.data[]? | select(.name == "e2e-emulator")] | length')
+  [ "$N" -ge 1 ] && break
+  sleep 5
+done
+api GET "/api/v1/orgs/$ORG/agents" | jq '.data[]? | select(.name == "e2e-emulator")'
+[ "${N:-0}" -ge 1 ] || { echo "agent did not enroll"; cat agent-logcat.txt; exit 1; }
+
+# A private-region-only check needs an enrolled agent to seal to: create the checks now.
+create_check() { # name type config
+  api POST "/api/v1/orgs/$ORG/checks" \
+    "{\"name\":\"$1\",\"type\":\"$2\",\"config\":$3,\"regions\":[\"@$REGION\"],\"period\":\"00:00:20\"}" | jq -r .uid
+}
+declare -A CHECKS
+CHECKS[http-dns]=$(create_check "e2e http by hostname" http '{"url":"https://www.google.com/"}')
+CHECKS[http-host]=$(create_check "e2e http to host" http "{\"url\":\"$AGENT_SERVER_URL/api/mgmt/health\"}")
+CHECKS[icmp]=$(create_check "e2e icmp" icmp '{"host":"10.0.2.2"}')
+for k in "${!CHECKS[@]}"; do log "check $k = ${CHECKS[$k]}"; done
+
+log "wait for results from @$REGION"
+declare -A STATUS
+end=$((SECONDS + DEADLINE_SECONDS))
+while [ $SECONDS -lt $end ]; do
+  pending=0
+  for k in "${!CHECKS[@]}"; do
+    [ -n "${STATUS[$k]:-}" ] && continue
+    r=$(api GET "/api/v1/orgs/$ORG/results?checkUid=${CHECKS[$k]}&limit=1" | jq -c '.data[0] // empty')
+    if [ -n "$r" ]; then STATUS[$k]=$(jq -r .status <<<"$r"); log "$k: $r"; else pending=1; fi
+  done
+  [ $pending -eq 0 ] && break
+  sleep 10
+done
+
+log "agent log"
+cat agent-logcat.txt
+
+fail=0
+for k in http-dns http-host; do
+  case "${STATUS[$k]:-none}" in up|UP) log "$k: up" ;; *) log "FAIL $k: ${STATUS[$k]:-no result}"; fail=1 ;; esac
+done
+# ICMP from the emulator depends on the emulator's user-mode network: reported, not required.
+log "icmp: ${STATUS[icmp]:-no result} (informational)"
+exit $fail

@@ -13,6 +13,7 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -77,6 +78,7 @@ class AgentService : Service() {
         while (running) {
             val config = AgentConfig(this)
             if (!config.binary.canExecute()) {
+                Log.e(LOG_TAG, "agent binary missing at ${config.binary}")
                 AgentState.log("agent binary missing at ${config.binary} (build it with `make agent`)")
                 AgentState.phase = AgentState.Phase.STOPPED
                 stopSelf()
@@ -98,6 +100,7 @@ class AgentService : Service() {
                 proc.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
                         AgentState.log(line)
+                        Log.i(LOG_TAG, line)
                         // The enrollment token is one-shot: drop it once the identity exists.
                         if (config.enrollmentToken.isNotEmpty() && config.enrolled) {
                             config.enrollmentToken = ""
@@ -107,11 +110,13 @@ class AgentService : Service() {
                 val code = proc.waitFor()
                 AgentState.lastExit = "exit code $code"
                 AgentState.log("agent exited with code $code")
+                Log.w(LOG_TAG, "agent exited with code $code")
             } catch (e: InterruptedException) {
                 break
             } catch (e: Exception) {
                 AgentState.lastExit = e.toString()
                 AgentState.log("agent failed: $e")
+                Log.e(LOG_TAG, "agent failed", e)
             } finally {
                 process = null
                 AgentState.connected = false
@@ -141,6 +146,7 @@ class AgentService : Service() {
             val connected = process != null && probeHealth()
             if (connected != AgentState.connected) {
                 AgentState.connected = connected
+                Log.i(LOG_TAG, if (connected) "health: connected" else "health: not connected")
                 updateNotification()
             }
             try {
@@ -240,6 +246,7 @@ class AgentService : Service() {
     }
 
     companion object {
+        const val LOG_TAG = "SolidPingAgent"
         private const val CHANNEL_ID = "agent"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "io.solidping.agent.STOP"
