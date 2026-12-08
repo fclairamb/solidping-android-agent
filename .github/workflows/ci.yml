@@ -1,0 +1,46 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Fetch solidping at SOLIDPING_VERSION
+        run: make source
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: .solidping-src/server/go.mod
+          cache-dependency-path: .solidping-src/server/go.sum
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Build the agent binaries (NDK, cgo) and the debug APK
+        run: make apk
+        env:
+          ANDROID_NDK_HOME: ${{ env.ANDROID_NDK_LATEST_HOME }}
+
+      - name: Binary sizes
+        run: ls -la app/src/main/jniLibs/*/ app/build/outputs/apk/debug/
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: solidping-agent-debug
+          path: app/build/outputs/apk/debug/*.apk
+          retention-days: 14

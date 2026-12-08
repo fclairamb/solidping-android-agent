@@ -1,0 +1,81 @@
+package io.solidping.agent
+
+import android.content.Context
+import android.os.Build
+import java.io.File
+
+/** What the user typed on the setup screen, kept in app-private preferences. */
+class AgentConfig(private val context: Context) {
+    private val prefs = context.getSharedPreferences("agent", Context.MODE_PRIVATE)
+
+    var serverUrl: String
+        get() = prefs.getString(KEY_SERVER_URL, DEFAULT_SERVER_URL) ?: DEFAULT_SERVER_URL
+        set(value) = prefs.edit().putString(KEY_SERVER_URL, value.trim()).apply()
+
+    /** One-shot enrollment token. Wiped once the agent has written its identity. */
+    var enrollmentToken: String
+        get() = prefs.getString(KEY_TOKEN, "") ?: ""
+        set(value) = prefs.edit().putString(KEY_TOKEN, value.trim()).apply()
+
+    var agentName: String
+        get() = prefs.getString(KEY_NAME, null) ?: defaultName()
+        set(value) = prefs.edit().putString(KEY_NAME, value.trim()).apply()
+
+    /** Whether the agent should run; read by the boot receiver. */
+    var enabled: Boolean
+        get() = prefs.getBoolean(KEY_ENABLED, false)
+        set(value) = prefs.edit().putBoolean(KEY_ENABLED, value).apply()
+
+    /** The agent's private identity (Ed25519 + X25519). Never backed up. */
+    val keysFile: File get() = File(context.filesDir, "agent-keys.json")
+
+    val enrolled: Boolean get() = keysFile.isFile && keysFile.length() > 0
+
+    /** True when there is enough to start: an identity, or a token to create one. */
+    val startable: Boolean
+        get() = serverUrl.isNotBlank() && (enrolled || enrollmentToken.isNotBlank())
+
+    val binary: File get() = File(context.applicationInfo.nativeLibraryDir, BINARY_NAME)
+
+    /** The environment of the agent process. See specs/todos/2026-12-08-01-android-agent-app.md. */
+    fun environment(): Map<String, String> {
+        val env = mutableMapOf(
+            "SP_NODE_ROLE" to "agent",
+            "SP_AGENT_SERVER_URL" to serverUrl,
+            "SP_AGENT_KEYS_FILE" to keysFile.absolutePath,
+            "SP_AGENT_NAME" to agentName,
+            // A downloaded binary cannot be executed from app storage, and restarting the
+            // process runs the same binary: updates come with the APK.
+            "SP_AGENT_SELF_UPDATE" to "false",
+            "SP_AGENT_IGNORE_VERSION_DRIFT" to "true",
+            "SP_SERVER_LISTEN" to "127.0.0.1:$HEALTH_PORT",
+            "HOME" to context.filesDir.absolutePath,
+            "TMPDIR" to context.cacheDir.absolutePath,
+        )
+        if (!enrolled && enrollmentToken.isNotBlank()) {
+            env["SP_AGENT_ENROLLMENT_TOKEN"] = enrollmentToken
+        }
+        return env
+    }
+
+    /** Deletes the identity: the agent must be revoked in the dashboard and enrolled again. */
+    fun resetIdentity() {
+        keysFile.delete()
+    }
+
+    companion object {
+        const val DEFAULT_SERVER_URL = "https://solidping.io"
+        const val BINARY_NAME = "libsolidping.so"
+        const val HEALTH_PORT = 47800
+        private const val KEY_SERVER_URL = "serverUrl"
+        private const val KEY_TOKEN = "enrollmentToken"
+        private const val KEY_NAME = "agentName"
+        private const val KEY_ENABLED = "enabled"
+
+        fun defaultName(): String {
+            val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+            val model = Build.MODEL
+            return if (model.startsWith(manufacturer, ignoreCase = true)) model else "$manufacturer $model"
+        }
+    }
+}
