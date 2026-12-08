@@ -83,6 +83,8 @@ fail=0
 for k in http-dns http-host; do
   case "${STATUS[$k]:-none}" in up|UP) log "$k: up" ;; *) log "FAIL $k: ${STATUS[$k]:-no result}"; fail=1 ;; esac
 done
+# The app's own health probe (cleartext to 127.0.0.1) must see the agent connected.
+if grep -q "health: connected" agent-logcat.txt; then log "app health probe: connected"; else log "FAIL app health probe never saw the agent connected"; fail=1; fi
 # ICMP from the emulator depends on the emulator's user-mode network: reported, not required.
 log "icmp: ${STATUS[icmp]:-no result} (informational)"
 exit $fail
