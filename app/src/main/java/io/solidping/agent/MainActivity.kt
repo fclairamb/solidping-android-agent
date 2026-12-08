@@ -1,7 +1,6 @@
 package io.solidping.agent
 
 import android.Manifest
-import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -108,12 +107,12 @@ class MainActivity : AppCompatActivity() {
         return power.isIgnoringBatteryOptimizations(packageName)
     }
 
-    @SuppressLint("BatteryLife") // An always-on monitoring agent is the documented use case.
+    // Opens the system list rather than asking directly: Google Play restricts the
+    // REQUEST_IGNORE_BATTERY_OPTIMIZATIONS permission. The user picks the app there.
     private fun requestBatteryExemption() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
-        startActivity(
-            Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, Uri.parse("package:$packageName")),
-        )
+        startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
+        Toast.makeText(this, R.string.battery_hint, Toast.LENGTH_LONG).show()
     }
 
     private fun openOemHelp() {

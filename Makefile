@@ -14,7 +14,7 @@ JNILIBS := app/src/main/jniLibs
 
 LDFLAGS := -s -w -X github.com/fclairamb/solidping/server/internal/version.Version=$(SOLIDPING_VERSION)
 
-.PHONY: all agent apk clean source $(ABIS)
+.PHONY: all agent apk release clean source $(ABIS)
 
 all: apk
 
@@ -44,6 +44,12 @@ $(ABIS):
 
 apk: agent
 	./gradlew assembleDebug -PsolidpingVersion=$(SOLIDPING_VERSION)
+
+# Signed release AAB (for Play) and APK (for GitHub releases). Signing comes from the
+# ANDROID_KEYSTORE_* environment variables (see .github/workflows/release.yml).
+APP_VERSION ?= 0.0.0
+release: agent
+	./gradlew bundleRelease assembleRelease -PsolidpingVersion=$(SOLIDPING_VERSION) -PappVersion=$(APP_VERSION)
 
 clean:
 	rm -rf $(JNILIBS) app/build build

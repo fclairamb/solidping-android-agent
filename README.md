@@ -24,3 +24,10 @@ make apk                          # clones solidping at SOLIDPING_VERSION, build
 make apk SOLIDPING_SRC=../solidping ABIS=arm64-v8a   # faster: local checkout, one ABI
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
+
+## Release
+
+Push a tag `vX.Y.Z`: `.github/workflows/release.yml` builds the signed bundle, uploads it to the
+Google Play internal testing track (promote it in the Play Console), and attaches the APK to a
+GitHub release. Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the upload key) and `PLAY_SERVICE_ACCOUNT_JSON`.

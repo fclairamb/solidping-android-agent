@@ -23,4 +23,7 @@ on a phone. The plan, its reasons and the open questions: `specs/todos/2026-12-0
 - `make agent`: clone solidping at `SOLIDPING_VERSION` (or reuse `SOLIDPING_SRC=../solidping`) and
   build the binaries of every ABI (`ABIS=arm64-v8a` for one). Needs Go and `ANDROID_NDK_HOME`.
 - `make apk`: `make agent`, then `./gradlew assembleDebug`.
+- `make release APP_VERSION=X.Y.Z`: signed AAB and APK, with the upload key from `ANDROID_KEYSTORE_*`.
+- Releasing: push a tag `vX.Y.Z`. `release.yml` uploads the AAB to Google Play (internal track)
+  and attaches the APK to a GitHub release. The app's version is the tag, not the SolidPing version.
 - Install and watch: `adb install -r app/build/outputs/apk/debug/app-debug.apk`, `adb logcat`.

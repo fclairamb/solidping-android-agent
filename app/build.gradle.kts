@@ -3,8 +3,18 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-// The SolidPing version embedded in the APK, written by `make agent` (see Makefile).
+// The SolidPing version embedded in the APK, passed by `make` (see Makefile).
 val solidpingVersion: String = providers.gradleProperty("solidpingVersion").getOrElse("0.65.0")
+
+// The app's own version, from the release tag (vX.Y.Z) in CI: `-PappVersion=X.Y.Z`.
+val appVersion: String = providers.gradleProperty("appVersion").getOrElse("0.0.0")
+val appVersionCode: Int = appVersion.substringBefore("-").split(".").map { it.toInt() }
+    .let { (major, minor, patch) -> major * 1_000_000 + minor * 1_000 + patch }
+    .coerceAtLeast(1)
+
+// Upload key for Play (Play App Signing holds the real signing key). Set by the release
+// workflow from repository secrets; absent locally, where release builds stay unsigned.
+val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 
 android {
     namespace = "io.solidping.agent"
@@ -14,8 +24,8 @@ android {
         applicationId = "io.solidping.agent"
         minSdk = 23
         targetSdk = 36
-        versionCode = 1
-        versionName = "$solidpingVersion-1"
+        versionCode = appVersionCode
+        versionName = appVersion
         buildConfigField("String", "SOLIDPING_VERSION", "\"$solidpingVersion\"")
 
         ndk {
@@ -36,8 +46,22 @@ android {
         }
     }
 
+    signingConfigs {
+        if (uploadKeystore != null) {
+            create("upload") {
+                storeFile = file(uploadKeystore)
+                storePassword = System.getenv("ANDROID_KEYSTORE_PASSWORD")
+                keyAlias = System.getenv("ANDROID_KEY_ALIAS")
+                keyPassword = System.getenv("ANDROID_KEY_PASSWORD")
+            }
+        }
+    }
+
     buildTypes {
         release {
+            if (uploadKeystore != null) {
+                signingConfig = signingConfigs.getByName("upload")
+            }
             isMinifyEnabled = true
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
