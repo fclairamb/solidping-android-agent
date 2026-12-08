@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">SolidPing Agent</string>
+    <string name="server_url">Server URL</string>
+    <string name="enrollment_token">Enrollment token (spe_…)</string>
+    <string name="enrollment_token_hint">Only needed the first time</string>
+    <string name="agent_name">Agent name</string>
+    <string name="start">Start agent</string>
+    <string name="stop">Stop agent</string>
+    <string name="reset">Reset identity</string>
+    <string name="battery_exemption">Disable battery optimisation</string>
+    <string name="battery_hint">Choose \"All apps\", find SolidPing Agent and set it to \"Don\'t optimise\".</string>
+    <string name="oem_help">Keep it alive on this phone (dontkillmyapp.com)</string>
+    <string name="logs">Logs</string>
+    <string name="channel_name">Agent status</string>
+    <string name="reset_done">Identity deleted. Revoke the old agent in the dashboard, then enroll again with a new token.</string>
+    <string name="missing_config">Set the server URL, and an enrollment token for the first start.</string>
+</resources>

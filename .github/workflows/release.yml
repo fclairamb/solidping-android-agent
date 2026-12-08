@@ -1,0 +1,91 @@
+name: Release
+
+# A tag vX.Y.Z builds the signed AAB and APK, uploads the AAB to Google Play (internal testing
+# track by default) and attaches the APK to a GitHub release. workflow_dispatch builds the
+# same artifacts without publishing, for the first upload that Play requires by hand.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: App version for the build (X.Y.Z)
+        required: true
+        default: 0.1.0
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      PLAY_TRACK: internal
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: App version
+        id: version
+        run: |
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v="${{ inputs.version }}"; fi
+          echo "version=$v" >> "$GITHUB_OUTPUT"
+
+      - name: Fetch solidping at SOLIDPING_VERSION
+        run: make source
+
+      - uses: actions/setup-go@v6
+        with:
+          go-version-file: .solidping-src/server/go.mod
+          cache-dependency-path: .solidping-src/server/go.sum
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v5
+
+      - name: Upload key
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "::error::secret ANDROID_KEYSTORE_BASE64 is not set"; exit 1; }
+          echo "$ANDROID_KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/upload.jks"
+          echo "ANDROID_KEYSTORE_FILE=$RUNNER_TEMP/upload.jks" >> "$GITHUB_ENV"
+
+      - name: Build the signed AAB and APK
+        run: make release APP_VERSION=${{ steps.version.outputs.version }} ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
+        env:
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+
+      - name: Name the artifacts
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/bundle/release/app-release.aab dist/solidping-agent-${{ steps.version.outputs.version }}.aab
+          cp app/build/outputs/apk/release/app-release.apk dist/solidping-agent-${{ steps.version.outputs.version }}.apk
+          ls -la dist
+
+      - uses: actions/upload-artifact@v5
+        with:
+          name: solidping-agent-${{ steps.version.outputs.version }}
+          path: dist/*
+          retention-days: 30
+
+      - name: Upload to Google Play
+        if: github.ref_type == 'tag'
+        uses: r0adkll/upload-google-play@v1
+        with:
+          serviceAccountJsonPlainText: ${{ secrets.PLAY_SERVICE_ACCOUNT_JSON }}
+          packageName: io.solidping.agent
+          releaseFiles: dist/solidping-agent-${{ steps.version.outputs.version }}.aab
+          track: ${{ env.PLAY_TRACK }}
+          status: completed
+
+      - name: GitHub release
+        if: github.ref_type == 'tag'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --title "$GITHUB_REF_NAME" --generate-notes

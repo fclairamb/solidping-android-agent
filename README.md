@@ -1,6 +1,33 @@
 # SolidPing Android agent
 
-Runs a [SolidPing](https://github.com/fclairamb/solidping) private-location agent on an Android device,
-so an old phone can become a monitoring probe.
+Runs a [SolidPing](https://github.com/fclairamb/solidping) private-location agent on an Android
+device, so an old phone becomes a monitoring probe: home Wi-Fi, a 4G network, a second ISP, an
+IPv6-only carrier.
 
-Work in progress: see the plan in `specs/todos/`.
+The app wraps the regular `solidping` binary in agent mode (`SP_NODE_ROLE=agent`) and keeps it
+running from a foreground service. No root needed, ICMP included.
+
+Status: early. The plan is in [`specs/todos/2026-12-08-01-android-agent-app.md`](specs/todos/2026-12-08-01-android-agent-app.md).
+
+## Use
+
+1. In the SolidPing dashboard, create a private location and copy its enrollment token (`spe_...`).
+2. Install the APK, enter the server URL and the token, press "Start agent".
+3. Disable battery optimisation when asked, and keep the phone plugged in.
+
+## Build
+
+Needs Go, a JDK 17, the Android SDK and NDK.
+
+```bash
+make apk                          # clones solidping at SOLIDPING_VERSION, builds arm64 and x86_64, then the APK
+make apk SOLIDPING_SRC=../solidping ABIS=arm64-v8a   # faster: local checkout, one ABI
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+## Release
+
+Push a tag `vX.Y.Z`: `.github/workflows/release.yml` builds the signed bundle, uploads it to the
+Google Play internal testing track (promote it in the Play Console), and attaches the APK to a
+GitHub release. Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the upload key) and `PLAY_SERVICE_ACCOUNT_JSON`.
