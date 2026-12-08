@@ -88,6 +88,8 @@ jobs:
           arch: x86_64
           target: google_apis
           disable-animations: true
+          # API 23 images boot slowly on the hosted runners (timed out at the default 600 s).
+          emulator-boot-timeout: 1200
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
           script: scripts/e2e.sh apk/app-debug.apk
 
