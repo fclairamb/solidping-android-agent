@@ -15,7 +15,7 @@ on a phone. The plan, its reasons and the open questions: `specs/todos/2026-12-0
 - `agent-keys.json` is a private key: app-private storage, excluded from backups, never logged.
 - Self-update stays off (`SP_AGENT_SELF_UPDATE=false`, `SP_AGENT_IGNORE_VERSION_DRIFT=true`):
   a new SolidPing version is a new APK. `SOLIDPING_VERSION` in `Makefile` is the version embedded.
-- Kotlin with Android views, no Compose, no new dependency without a reason. minSdk 23.
+- Kotlin with Android views, no Compose, no new dependency without a reason. minSdk 24 (Play automatic protection needs 24).
 - Never name a real company: use `acme`. PR titles are conventional commits.
 
 ## Commands

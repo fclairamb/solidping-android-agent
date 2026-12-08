@@ -184,8 +184,8 @@ by the app. That is the nicest enrollment on a phone and needs a small dash0 cha
   (5 s to 5 min) when the process exits, `START_STICKY`.
 - `BootReceiver`: restarts the service after a reboot when it was running.
 - Kotlin, Android views (no Compose: smaller, faster to build, plenty for one screen).
-- minSdk 23 (Android 6, the first with Doze and the exemption API; covers practically every
-  phone still in a drawer), targetSdk 36.
+- minSdk 24 (Android 7: Play automatic protection refuses a bundle below 24; covers practically
+  every phone still in a drawer), targetSdk 36.
 - ABIs: `arm64-v8a`, and `x86_64` for the emulator. `armeabi-v7a` (32-bit phones, common among
   old ones) does not compile today, see "Changes in solidping".
 

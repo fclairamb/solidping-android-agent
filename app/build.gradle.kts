@@ -22,7 +22,7 @@ android {
 
     defaultConfig {
         applicationId = "io.solidping.agent"
-        minSdk = 23
+        minSdk = 24
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersion
