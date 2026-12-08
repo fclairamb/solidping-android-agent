@@ -35,7 +35,7 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:hint="@string/enrollment_token"
-            app:helperText="@string/enrollment_token_hint"
+            app:helperText="@string/enrollment_token_hint">
 
             <com.google.android.material.textfield.TextInputEditText
                 android:id="@+id/token"
