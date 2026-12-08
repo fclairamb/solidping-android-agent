@@ -108,8 +108,7 @@ metadata.
      bionic's `getaddrinfo`, which follows the system resolver, Private DNS, VPNs and per-network
      DNS. Cost: an NDK in the build, and `mattn/go-sqlite3` gets compiled in C (solidping's
      `sqlitedriver` picks it with cgo on platforms modernc does not list, android included; the
-     agent never opens a database, so this only costs build time). 32-bit ARM requires cgo on
-     Android anyway.
+     agent never opens a database, so this only costs build time).
   2. Pure-Go fallback, if the NDK build ever gets in the way: the app reads the active
      network's DNS servers (`ConnectivityManager.getLinkProperties(network).dnsServers`) and passes
      them as `SP_AGENT_DNS_SERVERS`; the agent installs a `net.DefaultResolver` with a `Dial` that
@@ -187,7 +186,8 @@ by the app. That is the nicest enrollment on a phone and needs a small dash0 cha
 - Kotlin, Android views (no Compose: smaller, faster to build, plenty for one screen).
 - minSdk 23 (Android 6, the first with Doze and the exemption API; covers practically every
   phone still in a drawer), targetSdk 36.
-- ABIs: `arm64-v8a` and `armeabi-v7a` (old phones are often 32-bit), `x86_64` for the emulator.
+- ABIs: `arm64-v8a`, and `x86_64` for the emulator. `armeabi-v7a` (32-bit phones, common among
+  old ones) does not compile today, see "Changes in solidping".
 
 ## Build
 
@@ -213,8 +213,14 @@ DNS). Worth doing, in order:
 4. **Runtime environment `android`** in `runtimeenv`, reported with the version, so the dashboard
    can show "Android 11, Pixel 3" next to the agent and the server never asks it to self-update.
    Small.
-5. **QR-code enrollment** in dash0's private-locations page. Small.
-6. Optional device metadata (battery level, charging, temperature, network type) sent as agent
+5. **32-bit builds** (`armeabi-v7a`, i.e. many phones from before 2017): solidping does not
+   compile for `GOARCH=arm` (checked in CI on 2026-12-08). Untyped constants overflow `int` in
+   `third_party/grdp/plugin/channel.go` (ours), in `github.com/sijms/go-ora/v3` `types/interval.go`
+   and in `github.com/fclairamb/vortex-go` `writer.go` (ours too). Two of the three are our code;
+   go-ora needs an upstream fix or a build tag that drops the Oracle checker on 32-bit. Small to
+   medium, and it would fix 32-bit Linux (Raspberry Pi OS 32-bit) at the same time.
+6. **QR-code enrollment** in dash0's private-locations page. Small.
+7. Optional device metadata (battery level, charging, temperature, network type) sent as agent
    capabilities or labels, to filter or explain results from phones. Medium.
 
 ## Test scenarios this enables

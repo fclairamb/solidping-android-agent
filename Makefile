@@ -4,7 +4,8 @@ SOLIDPING_VERSION ?= 0.65.0
 SOLIDPING_SRC ?= .solidping-src
 # Lowest Android API level, must match minSdk in app/build.gradle.kts.
 ANDROID_API ?= 23
-ABIS ?= arm64-v8a armeabi-v7a x86_64
+# armeabi-v7a is left out: solidping does not compile for 32-bit targets yet (see the plan).
+ABIS ?= arm64-v8a x86_64
 
 ANDROID_NDK_HOME ?= $(ANDROID_NDK_LATEST_HOME)
 NDK_HOST := $(shell uname -s | tr A-Z a-z)-x86_64
