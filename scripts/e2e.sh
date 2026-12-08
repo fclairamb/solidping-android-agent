@@ -67,7 +67,9 @@ while [ $SECONDS -lt $end ]; do
   pending=0
   for k in "${!CHECKS[@]}"; do
     [ -n "${STATUS[$k]:-}" ] && continue
-    r=$(api GET "/api/v1/orgs/$ORG/results?checkUid=${CHECKS[$k]}&limit=1" | jq -c '.data[0] // empty')
+    # "created" is the placeholder written when the check is scheduled: wait for a real run.
+    r=$(api GET "/api/v1/orgs/$ORG/results?checkUid=${CHECKS[$k]}&limit=5" \
+      | jq -c '[.data[]? | select(.status != "created")][0] // empty')
     if [ -n "$r" ]; then STATUS[$k]=$(jq -r .status <<<"$r"); log "$k: $r"; else pending=1; fi
   done
   [ $pending -eq 0 ] && break

@@ -50,6 +50,11 @@ jobs:
   e2e:
     needs: apk
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        # 23: minSdk, the oldest phones. 29: no exec from app storage. 34: foreground service types.
+        api-level: [23, 29, 34]
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@v5
@@ -79,7 +84,7 @@ jobs:
       - name: Emulator run
         uses: reactivecircus/android-emulator-runner@v2
         with:
-          api-level: 34
+          api-level: ${{ matrix.api-level }}
           arch: x86_64
           target: google_apis
           disable-animations: true
@@ -93,7 +98,7 @@ jobs:
       - uses: actions/upload-artifact@v5
         if: always()
         with:
-          name: e2e-logs
+          name: e2e-logs-api${{ matrix.api-level }}
           path: agent-logcat.txt
           if-no-files-found: ignore
 
