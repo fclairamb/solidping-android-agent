@@ -53,7 +53,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # 24: the oldest that boots here (API 23 images, minSdk, never booted on the hosted
+        # 24: minSdk, and the oldest that boots here (API 23 images never booted on the hosted
         # runners, Google APIs or AOSP). 29: no exec from app storage. 34: foreground service types.
         api-level: [24, 29, 34]
         include:
