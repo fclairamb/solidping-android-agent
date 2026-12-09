@@ -27,7 +27,7 @@ source:
 agent: source $(ABIS)
 
 # cgo through the NDK: Go's pure resolver cannot resolve names on Android (no /etc/resolv.conf),
-# bionic's getaddrinfo can. See specs/todos/2026-12-08-01-android-agent-app.md.
+# bionic's getaddrinfo can. See specs/done/2026/12/2026-12-08-01-android-agent-app.md.
 arm64-v8a: GOARCH := arm64
 arm64-v8a: CLANG := aarch64-linux-android$(ANDROID_API)-clang
 armeabi-v7a: GOARCH := arm
