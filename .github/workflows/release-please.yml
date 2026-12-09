@@ -25,7 +25,7 @@ jobs:
   release-please:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v5
+      - uses: actions/checkout@v7
 
       # Pre-create the labels release-please uses to track its own PRs: if the Labels API hiccups
       # mid-run, the action loses its PR. `--force` makes this idempotent.
