@@ -3,7 +3,7 @@ SOLIDPING_VERSION ?= 0.66.0
 # Where the solidping sources come from: a checkout to reuse (e.g. ../solidping), else a clone.
 SOLIDPING_SRC ?= .solidping-src
 # Lowest Android API level, must match minSdk in app/build.gradle.kts.
-ANDROID_API ?= 23
+ANDROID_API ?= 24
 # armeabi-v7a is left out: solidping does not compile for 32-bit targets yet (see the plan).
 ABIS ?= arm64-v8a x86_64
 
