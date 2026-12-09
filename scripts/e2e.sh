@@ -33,7 +33,18 @@ ENROLL=$(api POST "/api/v1/orgs/$ORG/agent-enrollment-tokens" "{\"regionSlug\":\
 case "$ENROLL" in spe_*) ;; *) echo "no enrollment token: $ENROLL"; exit 1 ;; esac
 
 log "install and start the app"
-adb install -r "$APK"
+# sys.boot_completed=1 does not mean the package manager answers yet: an install right after
+# boot can fail with "Failure calling service package: Broken pipe". Wait for it, then retry.
+for _ in $(seq 60); do
+  adb shell pm path android 2>/dev/null | grep -q '^package:' && break
+  sleep 2
+done
+for attempt in 1 2 3; do
+  adb install -r "$APK" && break
+  [ "$attempt" = 3 ] && exit 1
+  log "install failed (attempt $attempt), retrying"
+  sleep 10
+done
 adb shell pm grant io.solidping.agent android.permission.POST_NOTIFICATIONS 2>/dev/null || true
 adb logcat -c
 adb logcat -v time -s SolidPingAgent:V > agent-logcat.txt &
