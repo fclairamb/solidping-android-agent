@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.1](https://github.com/fclairamb/solidping-android-agent/compare/v0.2.0...v0.2.1) (2026-12-09)
+
+
+### Bug Fixes
+
+* **release:** publish to the closed test with release notes ([#15](https://github.com/fclairamb/solidping-android-agent/issues/15)) ([6625dbd](https://github.com/fclairamb/solidping-android-agent/commit/6625dbd82d18f22a19aa35f1bbfb5de6a47182b1))
+
 ## [0.2.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.1.1...v0.2.0) (2026-12-09)
 
 
