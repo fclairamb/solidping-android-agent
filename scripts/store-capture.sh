@@ -46,5 +46,28 @@ adb shell pkill -INT screenrecord || true
 wait $REC || true
 sleep 2
 adb pull /sdcard/fgs-demo.mp4 "$OUT/fgs-demo.mp4" >/dev/null
+
+# Review shots (not store assets): the overflow menu, the reset confirmation and the setup form
+# it brings back. They come last because the reset ends the agent's identity.
+tap_text() { # tap the centre of the first node whose text or description is $1 (any case)
+  adb shell uiautomator dump /sdcard/ui.xml >/dev/null
+  local b
+  b=$(adb exec-out cat /sdcard/ui.xml | tr '>' '\n' | grep -iE "(text|content-desc)=\"$1\"" | head -1 \
+    | sed -n 's/.*bounds="\[\([0-9]*\),\([0-9]*\)\]\[\([0-9]*\),\([0-9]*\)\]".*/\1 \2 \3 \4/p')
+  [ -n "$b" ] || { log "no \"$1\" on screen"; return 1; }
+  read -r x1 y1 x2 y2 <<<"$b"
+  adb shell input tap $(((x1 + x2) / 2)) $(((y1 + y2) / 2))
+}
+mkdir -p "$OUT/review"
+tap_text "More options"
+shot review/04-menu 2
+tap_text "Reset identity"
+shot review/05-reset-confirm 2
+tap_text "Reset"
+shot review/06-setup-form 2
+tap_text "Custom server URL"
+tap_text "Custom agent name"
+shot review/07-setup-form-custom 2
+
 demo exit
-ls -l "$OUT"
+ls -lR "$OUT"

@@ -7,8 +7,8 @@ object AgentState {
     enum class Phase { STOPPED, STARTING, RUNNING, BACKING_OFF }
 
     @Volatile var phase: Phase = Phase.STOPPED
-    /** Last answer of the agent's loopback health endpoint: connected to the server. */
-    @Volatile var connected: Boolean = false
+    /** What the agent's loopback health endpoint last answered: connected to the server or not. */
+    @Volatile var health: Health = Health()
     @Volatile var restarts: Int = 0
     @Volatile var startedAtMillis: Long = 0
     @Volatile var lastExit: String? = null

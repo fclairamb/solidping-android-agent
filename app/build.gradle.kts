@@ -1,6 +1,5 @@
 plugins {
     id("com.android.application")
-    id("org.jetbrains.kotlin.android")
 }
 
 // The SolidPing version embedded in the APK, passed by `make` (see Makefile).
@@ -19,7 +18,7 @@ val uploadKeystore: String? = System.getenv("ANDROID_KEYSTORE_FILE")
 
 android {
     namespace = "io.solidping.agent"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "io.solidping.agent"
@@ -74,13 +73,12 @@ android {
     }
 }
 
-kotlin {
-    jvmToolchain(17)
-}
-
 dependencies {
-    implementation("androidx.core:core-ktx:1.18.0")
+    implementation("androidx.core:core-ktx:1.19.1")
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.lifecycle:lifecycle-service:2.11.1")
+
+    // Plain JVM tests of the pure logic (status text, health probe, setup form).
+    testImplementation("junit:junit:4.13.2")
 }
