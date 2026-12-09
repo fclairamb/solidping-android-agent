@@ -17,7 +17,7 @@ Status: early. The plan is in [`specs/todos/2026-12-08-01-android-agent-app.md`]
 
 ## Build
 
-Needs Go, a JDK 17, the Android SDK and NDK.
+Needs Go, a JDK 25, the Android SDK and NDK.
 
 ```bash
 make apk                          # clones solidping at SOLIDPING_VERSION, builds arm64 and x86_64, then the APK
