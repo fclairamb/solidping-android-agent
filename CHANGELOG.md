@@ -1,5 +1,23 @@
 # Changelog
 
+## [0.3.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.2.1...v0.3.0) (2026-12-09)
+
+
+### Features
+
+* show the real agent status and simplify the main screen ([#14](https://github.com/fclairamb/solidping-android-agent/issues/14)) ([540de79](https://github.com/fclairamb/solidping-android-agent/commit/540de7901f13a57bc9cd952321403f82fd373549))
+* report the app version and Android release to the SolidPing agent ([#20](https://github.com/fclairamb/solidping-android-agent/issues/20)) ([589b4dc](https://github.com/fclairamb/solidping-android-agent/commit/589b4dc638f67100262104038efe8fb65767e185))
+
+
+### Bug Fixes
+
+* **build:** align the NDK API level with minSdk 24 ([#19](https://github.com/fclairamb/solidping-android-agent/issues/19)) ([0ab5cfe](https://github.com/fclairamb/solidping-android-agent/commit/0ab5cfebb78f078a44c931df2a8b241b640b6d3b))
+
+
+### Dependencies
+
+* Android Gradle plugin 9.5, Gradle 9.9, compileSdk 37, androidx.core 1.19, JDK 25 in CI and the GitHub Actions majors ([#18](https://github.com/fclairamb/solidping-android-agent/issues/18))
+
 ## [0.2.1](https://github.com/fclairamb/solidping-android-agent/compare/v0.2.0...v0.2.1) (2026-12-09)
 
 
