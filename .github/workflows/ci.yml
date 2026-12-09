@@ -121,6 +121,13 @@ jobs:
           path: agent-logcat.txt
           if-no-files-found: ignore
 
+      - name: Dump the captures into the log (temporary, for the PR description)
+        if: matrix.capture
+        run: |
+          echo "=====BEGIN CAPTURES====="
+          tar czf - --exclude='*.mp4' store-capture | base64 -w 120
+          echo "=====END CAPTURES====="
+
       - uses: actions/upload-artifact@v5
         if: matrix.capture
         with:
