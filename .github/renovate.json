@@ -1,12 +1,20 @@
 {
   "$schema": "https://docs.renovatebot.com/renovate-schema.json",
-  "extends": ["config:recommended"],
+  "extends": [
+    "config:recommended"
+  ],
   "prConcurrentLimit": 1,
   "packageRules": [
     {
       "description": "Minor/patch/digest: automerge with squash",
-      "matchUpdateTypes": ["minor", "patch", "digest"],
-      "addLabels": ["deps"],
+      "matchUpdateTypes": [
+        "minor",
+        "patch",
+        "digest"
+      ],
+      "addLabels": [
+        "deps"
+      ],
       "automerge": true,
       "automergeType": "pr",
       "automergeStrategy": "squash",
@@ -14,25 +22,52 @@
     },
     {
       "description": "Gradle plugins, libraries and the Gradle wrapper: non-major updates in one PR.",
-      "matchManagers": ["gradle", "gradle-wrapper"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "matchManagers": [
+        "gradle",
+        "gradle-wrapper"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "gradle dependencies (non-major)"
     },
     {
-      "matchManagers": ["github-actions"],
-      "matchUpdateTypes": ["minor", "patch"],
+      "description": "androidx.core 1.19+ needs compileSdk 37 and Android Gradle plugin 9.1, which this app is not on yet. Lift this when AGP and compileSdk move.",
+      "matchPackageNames": [
+        "androidx.core:core",
+        "androidx.core:core-ktx"
+      ],
+      "allowedVersions": "<1.19.0"
+    },
+    {
+      "matchManagers": [
+        "github-actions"
+      ],
+      "matchUpdateTypes": [
+        "minor",
+        "patch"
+      ],
       "groupName": "github-actions (non-major)"
     },
     {
       "description": "Major updates: no automerge",
-      "matchUpdateTypes": ["major"],
-      "addLabels": ["deps"],
+      "matchUpdateTypes": [
+        "major"
+      ],
+      "addLabels": [
+        "deps"
+      ],
       "automerge": false
     },
     {
       "description": "A SolidPing release (Makefile SOLIDPING_VERSION, the binary embedded in the APK): always automerged once CI builds it, whatever the update type. Shipping it still takes a release tag. Must stay AFTER the major rule: the last matching rule wins.",
-      "matchDepNames": ["fclairamb/solidping"],
-      "addLabels": ["solidping-bump"],
+      "matchDepNames": [
+        "fclairamb/solidping"
+      ],
+      "addLabels": [
+        "solidping-bump"
+      ],
       "semanticCommitType": "feat",
       "automerge": true,
       "automergeType": "pr",
@@ -44,8 +79,12 @@
     {
       "customType": "regex",
       "description": "The SolidPing version embedded in the APK",
-      "managerFilePatterns": ["/(^|/)Makefile$/"],
-      "matchStrings": ["(^|\\n)SOLIDPING_VERSION \\?= (?<currentValue>\\d+\\.\\d+\\.\\d+)"],
+      "managerFilePatterns": [
+        "/(^|/)Makefile$/"
+      ],
+      "matchStrings": [
+        "(^|\\n)SOLIDPING_VERSION \\?= (?<currentValue>\\d+\\.\\d+\\.\\d+)"
+      ],
       "depNameTemplate": "fclairamb/solidping",
       "datasourceTemplate": "github-releases",
       "extractVersionTemplate": "^v(?<version>.+)$"
