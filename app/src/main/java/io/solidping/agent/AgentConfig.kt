@@ -61,6 +61,12 @@ class AgentConfig(private val context: Context) {
             "SP_AGENT_SELF_UPDATE" to "false",
             "SP_AGENT_IGNORE_VERSION_DRIFT" to "true",
             "SP_SERVER_LISTEN" to "127.0.0.1:$HEALTH_PORT",
+            // Shown on the agents pages next to the agent's system (solidping spec
+            // 2026-12-09-02): this app and its version, and the Android release, which the
+            // binary cannot read (no /etc/os-release). Older binaries ignore them.
+            "SP_AGENT_WRAPPER_NAME" to WRAPPER_NAME,
+            "SP_AGENT_WRAPPER_VERSION" to BuildConfig.VERSION_NAME,
+            "SP_AGENT_OS_NAME" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
             "HOME" to context.filesDir.absolutePath,
             "TMPDIR" to context.cacheDir.absolutePath,
         )
@@ -83,6 +89,8 @@ class AgentConfig(private val context: Context) {
         const val DEFAULT_SERVER_URL = "https://solidping.io"
         const val BINARY_NAME = "libsolidping.so"
         const val HEALTH_PORT = 47800
+        /** The wrapper name the dashboard knows and labels "Android app". */
+        const val WRAPPER_NAME = "android"
         private const val KEY_SERVER_URL = "serverUrl"
         private const val KEY_TOKEN = "enrollmentToken"
         private const val KEY_NAME = "agentName"
