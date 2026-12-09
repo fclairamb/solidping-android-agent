@@ -169,6 +169,8 @@ build should gate those types off so the dashboard marks them as not runnable in
 | `SP_AGENT_SELF_UPDATE` | `false` |
 | `SP_AGENT_IGNORE_VERSION_DRIFT` | `true` |
 | `SP_SERVER_LISTEN` | `127.0.0.1:47800`, the loopback health endpoint the app polls |
+| `SP_AGENT_WRAPPER_NAME`, `SP_AGENT_WRAPPER_VERSION` | `android` and the app's `versionName`, shown on the agents pages (solidping spec 2026-12-09-02) |
+| `SP_AGENT_OS_NAME` | `Android <release> (API <sdk>)`: the binary cannot read it (no `/etc/os-release`) |
 | `HOME`, `TMPDIR` | `filesDir`, `cacheDir` (Go's `os.UserCacheDir` and temp files) |
 
 Later: a QR code on the dashboard's "add agent" page carrying the server URL and token, scanned
