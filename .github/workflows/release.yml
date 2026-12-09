@@ -1,8 +1,10 @@
 name: Release
 
 # A tag vX.Y.Z builds the signed AAB and APK, uploads the AAB to Google Play (internal testing
-# track by default) and attaches the APK to a GitHub release. workflow_dispatch builds the
-# same artifacts without publishing, for the first upload that Play requires by hand.
+# track by default) and attaches the APK to the GitHub release. The tags come from release-please
+# (release-please.yml), which pushes them with CI_PAT: a tag pushed with GITHUB_TOKEN would not
+# start this workflow. workflow_dispatch builds the same artifacts without publishing, for the
+# first upload that Play requires by hand.
 on:
   push:
     tags: ["v*"]
@@ -29,6 +31,10 @@ jobs:
         id: version
         run: |
           if [ "${GITHUB_REF_TYPE}" = tag ]; then v="${GITHUB_REF_NAME#v}"; else v="${{ inputs.version }}"; fi
+          if [ "${GITHUB_REF_TYPE}" = tag ]; then
+            want=$(sed -n 's/^appVersion=//p' gradle.properties)
+            [ "$v" = "$want" ] || { echo "::error::tag $GITHUB_REF_NAME does not match appVersion=$want in gradle.properties"; exit 1; }
+          fi
           echo "version=$v" >> "$GITHUB_OUTPUT"
 
       - name: Fetch solidping at SOLIDPING_VERSION
@@ -84,8 +90,15 @@ jobs:
           tracks: ${{ env.PLAY_TRACK }}
           status: completed
 
+      # release-please has already created the release, with the changelog as its notes: attach the
+      # APK to it. A tag pushed by hand has no release yet, so create one.
       - name: GitHub release
         if: github.ref_type == 'tag'
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/*.apk --title "$GITHUB_REF_NAME" --generate-notes
+        run: |
+          if gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" dist/*.apk --clobber
+          else
+            gh release create "$GITHUB_REF_NAME" dist/*.apk --title "$GITHUB_REF_NAME" --generate-notes
+          fi

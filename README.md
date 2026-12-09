@@ -27,7 +27,10 @@ adb install -r app/build/outputs/apk/debug/app-debug.apk
 
 ## Release
 
-Push a tag `vX.Y.Z`: `.github/workflows/release.yml` builds the signed bundle, uploads it to the
-Google Play internal testing track (promote it in the Play Console), and attaches the APK to a
-GitHub release. Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
-`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the upload key) and `PLAY_SERVICE_ACCOUNT_JSON`.
+release-please keeps a `chore(release): vX.Y.Z` pull request open with the changelog and the new
+`appVersion` in `gradle.properties`. Merging it tags `vX.Y.Z`, and the tag starts
+`.github/workflows/release.yml`: it builds the signed bundle, uploads it to the Google Play internal
+testing track (promote it in the Play Console), and attaches the APK to the GitHub release.
+PR titles are conventional commits (`feat:`, `fix:`...): they decide the next version. Repository secrets: `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`,
+`ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD` (the upload key), `PLAY_SERVICE_ACCOUNT_JSON`, and
+`CI_PAT` (release-please's token: a tag pushed with `GITHUB_TOKEN` would not start the release).

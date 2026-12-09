@@ -30,7 +30,7 @@
       "automerge": false
     },
     {
-      "description": "A SolidPing release (Makefile SOLIDPING_VERSION, the binary embedded in the APK): always automerged once CI builds it, whatever the update type. Shipping it still takes a release tag. Must stay AFTER the major rule: the last matching rule wins.",
+      "description": "A SolidPing release (Makefile SOLIDPING_VERSION, the binary embedded in the APK): always automerged once CI builds it, whatever the update type. It lands in the next release-please PR (feat: a minor bump). Must stay AFTER the major rule: the last matching rule wins.",
       "matchDepNames": ["fclairamb/solidping"],
       "addLabels": ["solidping-bump"],
       "semanticCommitType": "feat",

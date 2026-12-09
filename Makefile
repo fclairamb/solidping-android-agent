@@ -47,7 +47,8 @@ apk: agent
 
 # Signed release AAB (for Play) and APK (for GitHub releases). Signing comes from the
 # ANDROID_KEYSTORE_* environment variables (see .github/workflows/release.yml).
-APP_VERSION ?= 0.0.0
+# The app version, from gradle.properties (bumped by release-please).
+APP_VERSION ?= $(shell sed -n 's/^appVersion=//p' gradle.properties)
 release: agent
 	./gradlew bundleRelease assembleRelease -PsolidpingVersion=$(SOLIDPING_VERSION) -PappVersion=$(APP_VERSION)
 

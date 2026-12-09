@@ -6,8 +6,9 @@ plugins {
 // The SolidPing version embedded in the APK, passed by `make` (see Makefile).
 val solidpingVersion: String = providers.gradleProperty("solidpingVersion").getOrElse("0.65.0")
 
-// The app's own version, from the release tag (vX.Y.Z) in CI: `-PappVersion=X.Y.Z`.
-val appVersion: String = providers.gradleProperty("appVersion").getOrElse("0.0.0")
+// The app's own version: `appVersion` in gradle.properties, bumped by release-please. The release
+// workflow passes the tag's version (`-PappVersion=X.Y.Z`), which is the same value.
+val appVersion: String = providers.gradleProperty("appVersion").get()
 val appVersionCode: Int = appVersion.substringBefore("-").split(".").map { it.toInt() }
     .let { (major, minor, patch) -> major * 1_000_000 + minor * 1_000 + patch }
     .coerceAtLeast(1)
