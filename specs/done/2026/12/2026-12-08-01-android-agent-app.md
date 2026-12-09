@@ -1,6 +1,6 @@
 # Android agent app
 
-Status: proposed. First implementation scaffolded in this repository.
+Status: implemented (first version). Milestones 2-4 (real-device run, signed release) and the solidping changes remain follow-ups.
 
 ## Goal
 

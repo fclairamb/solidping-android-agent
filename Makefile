@@ -3,7 +3,7 @@ SOLIDPING_VERSION ?= 0.66.0
 # Where the solidping sources come from: a checkout to reuse (e.g. ../solidping), else a clone.
 SOLIDPING_SRC ?= .solidping-src
 # Lowest Android API level, must match minSdk in app/build.gradle.kts.
-ANDROID_API ?= 23
+ANDROID_API ?= 24
 # armeabi-v7a is left out: solidping does not compile for 32-bit targets yet (see the plan).
 ABIS ?= arm64-v8a x86_64
 
@@ -27,7 +27,7 @@ source:
 agent: source $(ABIS)
 
 # cgo through the NDK: Go's pure resolver cannot resolve names on Android (no /etc/resolv.conf),
-# bionic's getaddrinfo can. See specs/todos/2026-12-08-01-android-agent-app.md.
+# bionic's getaddrinfo can. See specs/done/2026/12/2026-12-08-01-android-agent-app.md.
 arm64-v8a: GOARCH := arm64
 arm64-v8a: CLANG := aarch64-linux-android$(ANDROID_API)-clang
 armeabi-v7a: GOARCH := arm

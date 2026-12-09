@@ -3,7 +3,7 @@
 Agent instructions for every coding agent. `CLAUDE.md` is a one-line `@AGENTS.md` stub: edit this file.
 
 Android app that runs a SolidPing private-location agent (`../solidping`, `SP_NODE_ROLE=agent`)
-on a phone. The plan, its reasons and the open questions: `specs/todos/2026-12-08-01-android-agent-app.md`.
+on a phone. The plan, its reasons and the open questions: `specs/done/2026/12/2026-12-08-01-android-agent-app.md`.
 
 ## Rules
 

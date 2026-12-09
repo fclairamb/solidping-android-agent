@@ -49,7 +49,7 @@ class AgentConfig(private val context: Context) {
 
     val binary: File get() = File(context.applicationInfo.nativeLibraryDir, BINARY_NAME)
 
-    /** The environment of the agent process. See specs/todos/2026-12-08-01-android-agent-app.md. */
+    /** The environment of the agent process. See specs/done/2026/12/2026-12-08-01-android-agent-app.md. */
     fun environment(): Map<String, String> {
         val env = mutableMapOf(
             "SP_NODE_ROLE" to "agent",

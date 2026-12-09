@@ -7,7 +7,7 @@ IPv6-only carrier.
 The app wraps the regular `solidping` binary in agent mode (`SP_NODE_ROLE=agent`) and keeps it
 running from a foreground service. No root needed, ICMP included.
 
-Status: early. The plan is in [`specs/todos/2026-12-08-01-android-agent-app.md`](specs/todos/2026-12-08-01-android-agent-app.md).
+Status: early. The plan is in [`specs/done/2026/12/2026-12-08-01-android-agent-app.md`](specs/done/2026/12/2026-12-08-01-android-agent-app.md).
 
 ## Use
 
