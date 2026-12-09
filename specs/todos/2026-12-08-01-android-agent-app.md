@@ -90,7 +90,7 @@ Revisit only if the separate process proves to be a problem (memory on very old 
 | Doze cuts network access and defers wakeups when the screen is off | Ask for the battery-optimisation exemption (`REQUEST_IGNORE_BATTERY_OPTIMIZATIONS`); hold a partial `WakeLock` while the agent runs. A plugged-in phone never enters deep Doze, which is the expected setup. |
 | Wi-Fi radio sleeps with the screen off | Hold a `WifiLock` (`WIFI_MODE_FULL_LOW_LATENCY` on API 29+, `FULL_HIGH_PERF` before). |
 | Reboot | `BOOT_COMPLETED` receiver restarts the service when it was enabled. Allowed for `specialUse` on Android 15 (unlike `dataSync`). |
-| OEM task killers (Xiaomi, Huawei, Samsung, ...) | Not solvable in code. The app links to the vendor page of dontkillmyapp.com and tells the user to lock the app in recents. |
+| OEM task killers (Xiaomi, Huawei, Samsung, ...) | Not solvable in code. The app only asks for the battery-optimisation exemption (the dontkillmyapp.com link was dropped after the first field test). |
 | Notification permission (Android 13+) | Request `POST_NOTIFICATIONS`; the service still runs without it, only the notification is hidden. |
 
 Battery and heat: an always-on phone should stay plugged in. Many old phones swell when kept at

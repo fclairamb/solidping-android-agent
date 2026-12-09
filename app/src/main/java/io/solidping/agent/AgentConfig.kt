@@ -18,8 +18,20 @@ class AgentConfig(private val context: Context) {
         set(value) = prefs.edit().putString(KEY_TOKEN, value.trim()).apply()
 
     var agentName: String
-        get() = prefs.getString(KEY_NAME, null) ?: defaultName()
-        set(value) = prefs.edit().putString(KEY_NAME, value.trim()).apply()
+        get() = customAgentName ?: defaultName()
+        set(value) {
+            customAgentName = value
+        }
+
+    /** The name the user typed, or null to use the device name. */
+    var customAgentName: String?
+        get() = prefs.getString(KEY_NAME, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            val name = value?.trim().orEmpty()
+            prefs.edit().apply { if (name.isEmpty()) remove(KEY_NAME) else putString(KEY_NAME, name) }.apply()
+        }
+
+    val customServer: Boolean get() = serverUrl.trimEnd('/') != DEFAULT_SERVER_URL
 
     /** Whether the agent should run; read by the boot receiver. */
     var enabled: Boolean

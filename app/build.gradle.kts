@@ -83,4 +83,7 @@ dependencies {
     implementation("androidx.appcompat:appcompat:1.8.0")
     implementation("com.google.android.material:material:1.14.0")
     implementation("androidx.lifecycle:lifecycle-service:2.11.1")
+
+    // Plain JVM tests of the pure logic (status text, health probe, setup form).
+    testImplementation("junit:junit:4.13.2")
 }

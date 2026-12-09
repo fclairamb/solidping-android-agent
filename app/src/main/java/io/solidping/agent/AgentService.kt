@@ -13,12 +13,12 @@ import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.IBinder
 import android.os.PowerManager
+import android.text.format.DateFormat
 import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
-import java.net.HttpURLConnection
-import java.net.URL
+import java.util.Date
 import java.util.concurrent.TimeUnit
 
 /**
@@ -68,7 +68,7 @@ class AgentService : Service() {
         Thread(::stopProcess, "agent-stop").start()
         releaseLocks()
         AgentState.phase = AgentState.Phase.STOPPED
-        AgentState.connected = false
+        AgentState.health = Health()
         super.onDestroy()
     }
 
@@ -80,14 +80,14 @@ class AgentService : Service() {
             if (!config.binary.canExecute()) {
                 Log.e(LOG_TAG, "agent binary missing at ${config.binary}")
                 AgentState.log("agent binary missing at ${config.binary} (build it with `make agent`)")
-                AgentState.phase = AgentState.Phase.STOPPED
+                setPhase(AgentState.Phase.STOPPED)
                 stopSelf()
                 return
             }
 
             val startedAt = System.currentTimeMillis()
             try {
-                AgentState.phase = AgentState.Phase.STARTING
+                setPhase(AgentState.Phase.STARTING)
                 val builder = ProcessBuilder(config.binary.absolutePath, "serve")
                     .directory(filesDir)
                     .redirectErrorStream(true)
@@ -95,7 +95,8 @@ class AgentService : Service() {
                 val proc = builder.start()
                 process = proc
                 AgentState.startedAtMillis = startedAt
-                AgentState.phase = AgentState.Phase.RUNNING
+                AgentState.health = Health()
+                setPhase(AgentState.Phase.RUNNING)
 
                 proc.inputStream.bufferedReader().useLines { lines ->
                     for (line in lines) {
@@ -119,7 +120,7 @@ class AgentService : Service() {
                 Log.e(LOG_TAG, "agent failed", e)
             } finally {
                 process = null
-                AgentState.connected = false
+                AgentState.health = Health()
             }
 
             if (!running) break
@@ -129,8 +130,7 @@ class AgentService : Service() {
                 backoffSeconds = MIN_BACKOFF_SECONDS
             }
             AgentState.restarts++
-            AgentState.phase = AgentState.Phase.BACKING_OFF
-            updateNotification()
+            setPhase(AgentState.Phase.BACKING_OFF)
             try {
                 Thread.sleep(TimeUnit.SECONDS.toMillis(backoffSeconds))
             } catch (e: InterruptedException) {
@@ -140,14 +140,31 @@ class AgentService : Service() {
         }
     }
 
-    /** Polls the agent's loopback health endpoint: 200 means connected to the server. */
+    /**
+     * Polls the agent's loopback health endpoint: 200 means connected to the server, 503 not
+     * connected. Any other answer (an exception, a refused connection) is a failure of the probe
+     * itself, written to the app's log rather than shown as "connecting".
+     */
     private fun healthLoop() {
+        val probe = HealthProbe.loopback(AgentConfig.HEALTH_PORT)
         while (running) {
-            val connected = process != null && probeHealth()
-            if (connected != AgentState.connected) {
-                AgentState.connected = connected
-                Log.i(LOG_TAG, if (connected) "health: connected" else "health: not connected")
-                updateNotification()
+            val now = System.currentTimeMillis()
+            // The agent needs a moment to open its listener after a (re)start.
+            if (process != null && now - AgentState.startedAtMillis >= HEALTH_GRACE_MILLIS) {
+                val previous = AgentState.health
+                val next = previous.next(probe.probe(), now)
+                // The process may have exited during the probe: its health was reset then.
+                if (process != null && next != previous) {
+                    AgentState.health = next
+                    next.logLineFrom(previous)?.let { line ->
+                        AgentState.log(line)
+                        Log.w(LOG_TAG, line)
+                    }
+                    if (next.kind != previous.kind) {
+                        Log.i(LOG_TAG, if (next.connected) "health: connected" else "health: not connected")
+                        updateNotification()
+                    }
+                }
             }
             try {
                 Thread.sleep(TimeUnit.SECONDS.toMillis(HEALTH_INTERVAL_SECONDS))
@@ -155,20 +172,6 @@ class AgentService : Service() {
                 return
             }
         }
-    }
-
-    private fun probeHealth(): Boolean = try {
-        val url = URL("http://127.0.0.1:${AgentConfig.HEALTH_PORT}/api/mgmt/health")
-        val conn = url.openConnection() as HttpURLConnection
-        conn.connectTimeout = 2000
-        conn.readTimeout = 2000
-        try {
-            conn.responseCode == HttpURLConnection.HTTP_OK
-        } finally {
-            conn.disconnect()
-        }
-    } catch (e: Exception) {
-        false
     }
 
     private fun stopProcess() {
@@ -226,11 +229,15 @@ class AgentService : Service() {
             this, 0, Intent(this, MainActivity::class.java),
             PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT,
         )
-        val text = when {
-            AgentState.connected -> "Connected"
-            AgentState.phase == AgentState.Phase.BACKING_OFF -> "Restarting after ${AgentState.lastExit}"
-            else -> "Connecting…"
-        }
+        val timeFormat = DateFormat.getTimeFormat(this)
+        val text = AgentStatus.headline(
+            phase = AgentState.phase,
+            health = AgentState.health,
+            lastExit = AgentState.lastExit,
+            nowMillis = System.currentTimeMillis(),
+            formatTime = { timeFormat.format(Date(it)) },
+            withDuration = false,
+        )
         return NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(R.drawable.ic_agent)
             .setContentTitle(getString(R.string.app_name))
@@ -241,7 +248,13 @@ class AgentService : Service() {
             .build()
     }
 
+    private fun setPhase(phase: AgentState.Phase) {
+        AgentState.phase = phase
+        updateNotification()
+    }
+
     private fun updateNotification() {
+        if (!running) return // Removed with the service: do not post it again.
         getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification())
     }
 
@@ -253,6 +266,7 @@ class AgentService : Service() {
         private const val MIN_BACKOFF_SECONDS = 5L
         private const val MAX_BACKOFF_SECONDS = 300L
         private const val HEALTH_INTERVAL_SECONDS = 10L
+        private const val HEALTH_GRACE_MILLIS = 3000L
         private const val STOP_GRACE_SECONDS = 10L
 
         fun start(context: Context) {
