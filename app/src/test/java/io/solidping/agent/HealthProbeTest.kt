@@ -1,6 +1,5 @@
 package io.solidping.agent
 
-import com.sun.net.httpserver.HttpServer
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -8,32 +7,51 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.net.InetAddress
-import java.net.InetSocketAddress
 import java.net.ServerSocket
+import kotlin.concurrent.thread
 
 /**
  * The probe against a real HTTP server on loopback, then through to the status text: the bug of
  * 2026-12-08 was a status stuck on "Connecting…" while the health endpoint answered 200.
  */
 class HealthProbeTest {
-    private var server: HttpServer? = null
+    private var server: ServerSocket? = null
 
     @After
     fun tearDown() {
-        server?.stop(0)
+        server?.close()
     }
 
-    /** A health endpoint answering [code], like the agent's `/api/mgmt/health`. */
+    /**
+     * A health endpoint answering [code], like the agent's `/api/mgmt/health`. A plain socket
+     * server: unit tests compile against android.jar, which has no `com.sun.net.httpserver`.
+     */
     private fun healthEndpoint(code: Int): HealthProbe {
-        val s = HttpServer.create(InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0)
-        s.createContext("/api/mgmt/health") { exchange ->
-            val body = """{"status":"ok"}""".toByteArray()
-            exchange.sendResponseHeaders(code, body.size.toLong())
-            exchange.responseBody.use { it.write(body) }
-        }
-        s.start()
+        val s = ServerSocket(0, 50, InetAddress.getLoopbackAddress())
         server = s
-        return HealthProbe.loopback(s.address.port)
+        thread(isDaemon = true) {
+            while (!s.isClosed) {
+                val socket = try { s.accept() } catch (_: Exception) { break }
+                socket.use {
+                    val reader = it.getInputStream().bufferedReader()
+                    // The request line and headers, up to the blank line.
+                    while (true) {
+                        val line = reader.readLine() ?: break
+                        if (line.isEmpty()) break
+                    }
+                    val body = """{"status":"ok"}"""
+                    val response = "HTTP/1.1 $code Status\r\n" +
+                        "Content-Type: application/json\r\n" +
+                        "Content-Length: ${body.length}\r\n" +
+                        "Connection: close\r\n\r\n" + body
+                    it.getOutputStream().apply {
+                        write(response.toByteArray())
+                        flush()
+                    }
+                }
+            }
+        }
+        return HealthProbe.loopback(s.localPort)
     }
 
     private fun headline(health: Health) = AgentStatus.headline(
