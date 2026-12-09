@@ -19,6 +19,11 @@
       "groupName": "gradle dependencies (non-major)"
     },
     {
+      "description": "androidx.core 1.19+ needs compileSdk 37 and Android Gradle plugin 9.1, which this app is not on yet. Lift this when AGP and compileSdk move.",
+      "matchPackageNames": ["androidx.core:core", "androidx.core:core-ktx"],
+      "allowedVersions": "<1.19.0"
+    },
+    {
       "matchManagers": ["github-actions"],
       "matchUpdateTypes": ["minor", "patch"],
       "groupName": "github-actions (non-major)"
