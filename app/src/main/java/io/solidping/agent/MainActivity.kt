@@ -42,6 +42,9 @@ class MainActivity : AppCompatActivity() {
         binding.startStop.setOnClickListener { toggle() }
         binding.battery.setOnClickListener { requestBatteryExemption() }
         binding.oemHelp.setOnClickListener { openOemHelp() }
+        binding.privacy.setOnClickListener {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+        }
         binding.reset.setOnClickListener {
             AgentService.stop(this)
             config.resetIdentity()
@@ -139,3 +142,5 @@ class MainActivity : AppCompatActivity() {
         startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com/$vendor")))
     }
 }
+
+private const val PRIVACY_POLICY_URL = "https://www.solidping.io/legal/android-agent"

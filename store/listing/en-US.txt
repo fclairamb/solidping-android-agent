@@ -1,0 +1,20 @@
+title: SolidPing Agent
+short: Turn a spare Android phone into a private SolidPing monitoring location.
+---
+SolidPing Agent runs a SolidPing private-location agent on your phone. Your SolidPing server sends it checks, the phone runs them from where it sits, and reports the results back.
+
+Use it to:
+• Watch services that are only reachable from inside a network: a home lab, an office LAN, a VPN.
+• Measure what a real mobile or residential connection sees.
+• Give an old phone a second life as an always-on probe.
+
+How it works
+1. In your SolidPing dashboard, create a private location and copy its enrollment token.
+2. In the app, enter your server address, paste the token and tap Start.
+3. Assign checks to that location. The phone runs HTTP, ping, DNS, TCP and the other check types SolidPing supports.
+
+The agent keeps running in the background with a permanent notification, restarts after a reboot if you left it on, and reconnects by itself when the network comes back. It is the same open-source agent as the server's, packaged for Android.
+
+Works with the hosted service at solidping.io (free plan available) and with your own self-hosted SolidPing server.
+
+Privacy: the app only talks to the server you enter. No ads, no analytics, no third-party SDK. Details: https://www.solidping.io/legal/android-agent

@@ -1,0 +1,20 @@
+title: SolidPing Agent
+short: Un vieux téléphone Android devient un point de surveillance SolidPing privé.
+---
+SolidPing Agent fait tourner un agent de localisation privée SolidPing sur votre téléphone. Votre serveur SolidPing lui envoie des vérifications, le téléphone les exécute depuis l'endroit où il se trouve et renvoie les résultats.
+
+Pour :
+• Surveiller des services joignables seulement depuis l'intérieur d'un réseau : un home lab, le réseau d'un bureau, un VPN.
+• Mesurer ce que voit une vraie connexion mobile ou domestique.
+• Donner une seconde vie à un ancien téléphone, en sonde toujours allumée.
+
+Comment ça marche
+1. Dans le tableau de bord SolidPing, créez une localisation privée et copiez son jeton d'enrôlement.
+2. Dans l'application, saisissez l'adresse de votre serveur, collez le jeton et touchez Start.
+3. Affectez des vérifications à cette localisation. Le téléphone exécute HTTP, ping, DNS, TCP et les autres types de vérification de SolidPing.
+
+L'agent continue de tourner en arrière-plan avec une notification permanente, redémarre après un reboot si vous l'aviez laissé actif, et se reconnecte seul quand le réseau revient. C'est le même agent open source que celui du serveur, empaqueté pour Android.
+
+Fonctionne avec le service hébergé solidping.io (offre gratuite disponible) et avec votre propre serveur SolidPing auto-hébergé.
+
+Confidentialité : l'application ne parle qu'au serveur que vous saisissez. Pas de publicité, pas de statistiques, pas de SDK tiers. Détails : https://www.solidping.io/fr/legal/android-agent
