@@ -10,18 +10,24 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
-import android.text.format.DateUtils
+import android.text.format.DateFormat
+import android.view.Menu
+import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.solidping.agent.databinding.ActivityMainBinding
+import java.util.Date
 
 class MainActivity : AppCompatActivity() {
     private lateinit var binding: ActivityMainBinding
     private lateinit var config: AgentConfig
     private val handler = Handler(Looper.getMainLooper())
+    /** The enrollment state the options menu was built for. */
+    private var menuEnrolled: Boolean? = null
     private val refresher = object : Runnable {
         override fun run() {
             render()
@@ -33,23 +39,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
+        setSupportActionBar(binding.toolbar)
         config = AgentConfig(this)
 
-        binding.serverUrl.setText(config.serverUrl)
-        binding.agentName.setText(config.agentName)
-        binding.token.setText(config.enrollmentToken)
+        fillSetupForm()
+        binding.customServer.setOnCheckedChangeListener { _, _ -> render() }
+        binding.customName.setOnCheckedChangeListener { _, _ -> render() }
 
         binding.startStop.setOnClickListener { toggle() }
         binding.battery.setOnClickListener { requestBatteryExemption() }
-        binding.oemHelp.setOnClickListener { openOemHelp() }
-        binding.privacy.setOnClickListener {
-            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
-        }
-        binding.reset.setOnClickListener {
-            AgentService.stop(this)
-            config.resetIdentity()
-            Toast.makeText(this, R.string.reset_done, Toast.LENGTH_LONG).show()
-        }
 
         if (BuildConfig.DEBUG) applyDebugExtras(intent)
 
@@ -59,6 +57,55 @@ class MainActivity : AppCompatActivity() {
         ) {
             ActivityCompat.requestPermissions(this, arrayOf(Manifest.permission.POST_NOTIFICATIONS), 1)
         }
+    }
+
+    /** Fills the pre-enrollment form from the saved config; switches off mean the defaults. */
+    private fun fillSetupForm() {
+        binding.token.setText(config.enrollmentToken)
+        binding.customServer.isChecked = config.customServer
+        binding.serverUrl.setText(if (config.customServer) config.serverUrl else "")
+        val customName = config.customAgentName
+        binding.customName.isChecked = customName != null
+        binding.agentName.setText(customName.orEmpty())
+        binding.agentNameLayout.placeholderText = AgentConfig.defaultName()
+    }
+
+    override fun onCreateOptionsMenu(menu: Menu): Boolean {
+        menuInflater.inflate(R.menu.main, menu)
+        return true
+    }
+
+    override fun onPrepareOptionsMenu(menu: Menu): Boolean {
+        // Nothing to reset before enrollment.
+        menu.findItem(R.id.action_reset)?.isVisible = config.enrolled
+        return super.onPrepareOptionsMenu(menu)
+    }
+
+    override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_reset -> {
+            confirmReset()
+            true
+        }
+        R.id.action_privacy -> {
+            startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PRIVACY_POLICY_URL)))
+            true
+        }
+        else -> super.onOptionsItemSelected(item)
+    }
+
+    private fun confirmReset() {
+        MaterialAlertDialogBuilder(this)
+            .setTitle(R.string.reset_confirm_title)
+            .setMessage(R.string.reset_confirm_message)
+            .setNegativeButton(android.R.string.cancel, null)
+            .setPositiveButton(R.string.reset_confirm) { _, _ ->
+                AgentService.stop(this)
+                config.resetIdentity()
+                fillSetupForm()
+                render()
+                Toast.makeText(this, R.string.reset_done, Toast.LENGTH_LONG).show()
+            }
+            .show()
     }
 
     override fun onNewIntent(intent: Intent) {
@@ -72,9 +119,10 @@ class MainActivity : AppCompatActivity() {
      */
     private fun applyDebugExtras(intent: Intent?) {
         val extras = intent?.extras ?: return
-        extras.getString("serverUrl")?.let { config.serverUrl = it; binding.serverUrl.setText(it) }
-        extras.getString("token")?.let { config.enrollmentToken = it; binding.token.setText(it) }
-        extras.getString("name")?.let { config.agentName = it; binding.agentName.setText(it) }
+        extras.getString("serverUrl")?.let { config.serverUrl = it }
+        extras.getString("token")?.let { config.enrollmentToken = it }
+        extras.getString("name")?.let { config.customAgentName = it }
+        fillSetupForm()
         if (extras.getBoolean("start") && config.startable) AgentService.start(this)
     }
 
@@ -93,9 +141,12 @@ class MainActivity : AppCompatActivity() {
             AgentService.stop(this)
             return
         }
-        config.serverUrl = binding.serverUrl.text.toString()
-        config.agentName = binding.agentName.text.toString().ifBlank { AgentConfig.defaultName() }
-        config.enrollmentToken = binding.token.text.toString()
+        // Once enrolled the form is hidden: the saved server and name stay as they are.
+        if (!config.enrolled) {
+            config.serverUrl = SetupForm.serverUrl(binding.customServer.isChecked, binding.serverUrl.text.toString())
+            config.customAgentName = SetupForm.agentName(binding.customName.isChecked, binding.agentName.text.toString())
+            config.enrollmentToken = binding.token.text.toString()
+        }
         if (!config.startable) {
             Toast.makeText(this, R.string.missing_config, Toast.LENGTH_LONG).show()
             return
@@ -105,23 +156,42 @@ class MainActivity : AppCompatActivity() {
 
     private fun render() {
         val state = AgentState
-        val status = when (state.phase) {
-            AgentState.Phase.STOPPED -> "Stopped"
-            AgentState.Phase.STARTING -> "Starting…"
-            AgentState.Phase.RUNNING -> if (state.connected) {
-                "Connected, up " + DateUtils.formatElapsedTime((System.currentTimeMillis() - state.startedAtMillis) / 1000)
-            } else {
-                "Running, connecting…"
-            }
-            AgentState.Phase.BACKING_OFF -> "Restarting (${state.lastExit})"
-        }
-        val enrolled = if (config.enrolled) "enrolled" else "not enrolled"
-        binding.status.text = "$status · $enrolled · ${state.restarts} restarts · SolidPing ${BuildConfig.SOLIDPING_VERSION}"
+        val enrolled = config.enrolled
+        val timeFormat = DateFormat.getTimeFormat(this)
+        binding.status.text = AgentStatus.headline(
+            phase = state.phase,
+            health = state.health,
+            lastExit = state.lastExit,
+            nowMillis = System.currentTimeMillis(),
+            formatTime = { timeFormat.format(Date(it)) },
+            withDuration = true,
+        )
+        binding.statusDetails.text = AgentStatus.details(
+            enrolled = enrolled,
+            serverUrl = config.serverUrl,
+            agentName = config.agentName,
+            restarts = state.restarts,
+            solidpingVersion = BuildConfig.SOLIDPING_VERSION,
+        ).joinToString("\n")
         binding.startStop.setText(if (state.phase == AgentState.Phase.STOPPED) R.string.start else R.string.stop)
-        binding.tokenLayout.visibility = if (config.enrolled) View.GONE else View.VISIBLE
-        binding.battery.visibility = if (batteryExempt()) View.GONE else View.VISIBLE
+
+        val form = SetupForm.of(enrolled, binding.customServer.isChecked, binding.customName.isChecked)
+        binding.setupForm.visibility = visibleIf(!enrolled)
+        binding.tokenLayout.visibility = visibleIf(form.token)
+        binding.customServer.visibility = visibleIf(form.customServerSwitch)
+        binding.serverUrlLayout.visibility = visibleIf(form.serverUrl)
+        binding.customName.visibility = visibleIf(form.customNameSwitch)
+        binding.agentNameLayout.visibility = visibleIf(form.agentName)
+        if (menuEnrolled != enrolled) {
+            menuEnrolled = enrolled
+            invalidateOptionsMenu()
+        }
+
+        binding.battery.visibility = visibleIf(!batteryExempt())
         binding.logs.text = state.logs()
     }
+
+    private fun visibleIf(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
 
     private fun batteryExempt(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return true
@@ -135,11 +205,6 @@ class MainActivity : AppCompatActivity() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.M) return
         startActivity(Intent(Settings.ACTION_IGNORE_BATTERY_OPTIMIZATION_SETTINGS))
         Toast.makeText(this, R.string.battery_hint, Toast.LENGTH_LONG).show()
-    }
-
-    private fun openOemHelp() {
-        val vendor = Build.MANUFACTURER.lowercase().replace(' ', '-')
-        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://dontkillmyapp.com/$vendor")))
     }
 }
 

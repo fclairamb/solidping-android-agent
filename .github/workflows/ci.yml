@@ -35,6 +35,9 @@ jobs:
         # The runner image exports ANDROID_NDK_LATEST_HOME (the Makefile's default NDK).
         run: make apk ANDROID_NDK_HOME="$ANDROID_NDK_LATEST_HOME"
 
+      - name: Unit tests
+        run: ./gradlew testDebugUnitTest
+
       - name: Release bundle builds (unsigned, R8)
         run: ./gradlew bundleRelease
 
