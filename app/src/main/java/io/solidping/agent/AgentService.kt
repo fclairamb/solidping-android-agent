@@ -28,6 +28,8 @@ import java.util.concurrent.TimeUnit
 class AgentService : Service() {
     @Volatile private var running = false
     @Volatile private var process: Process? = null
+    /** Set when the settings changed: the next exit restarts at once and is not a crash. */
+    @Volatile private var restartRequested = false
     private var supervisor: Thread? = null
     private var healthPoller: Thread? = null
     private var wakeLock: PowerManager.WakeLock? = null
@@ -40,6 +42,14 @@ class AgentService : Service() {
             AgentConfig(this).enabled = false
             stopSelf()
             return START_NOT_STICKY
+        }
+        if (intent?.action == ACTION_RESTART) {
+            if (running && process != null) {
+                restartRequested = true
+                AgentState.log("restarting the agent to apply the settings")
+                Thread(::stopProcess, "agent-restart").start()
+            }
+            return START_STICKY
         }
 
         createChannel()
@@ -124,6 +134,12 @@ class AgentService : Service() {
             }
 
             if (!running) break
+
+            if (restartRequested) {
+                restartRequested = false
+                backoffSeconds = MIN_BACKOFF_SECONDS
+                continue
+            }
 
             // A process that ran for a while is not crash-looping: restart quickly.
             if (System.currentTimeMillis() - startedAt > TimeUnit.MINUTES.toMillis(10)) {
@@ -263,6 +279,7 @@ class AgentService : Service() {
         private const val CHANNEL_ID = "agent"
         private const val NOTIFICATION_ID = 1
         private const val ACTION_STOP = "io.solidping.agent.STOP"
+        private const val ACTION_RESTART = "io.solidping.agent.RESTART"
         private const val MIN_BACKOFF_SECONDS = 5L
         private const val MAX_BACKOFF_SECONDS = 300L
         private const val HEALTH_INTERVAL_SECONDS = 10L
@@ -276,6 +293,12 @@ class AgentService : Service() {
 
         fun stop(context: Context) {
             context.startService(Intent(context, AgentService::class.java).setAction(ACTION_STOP))
+        }
+
+        /** Restarts a running agent with the current settings; does nothing when stopped. */
+        fun restart(context: Context) {
+            if (AgentState.phase == AgentState.Phase.STOPPED) return
+            context.startService(Intent(context, AgentService::class.java).setAction(ACTION_RESTART))
         }
     }
 }

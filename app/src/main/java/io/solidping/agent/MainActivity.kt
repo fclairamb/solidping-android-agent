@@ -3,6 +3,10 @@ package io.solidping.agent
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.hardware.Sensor
+import android.hardware.SensorEvent
+import android.hardware.SensorEventListener
+import android.hardware.SensorManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -18,16 +22,20 @@ import android.widget.Toast
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.drawToBitmap
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import io.solidping.agent.databinding.ActivityMainBinding
+import java.io.ByteArrayOutputStream
 import java.util.Date
 
-class MainActivity : AppCompatActivity() {
+class MainActivity : AppCompatActivity(), SensorEventListener {
     private lateinit var binding: ActivityMainBinding
     private lateinit var config: AgentConfig
     private val handler = Handler(Looper.getMainLooper())
-    /** The enrollment state the options menu was built for. */
-    private var menuEnrolled: Boolean? = null
+    /** The state the options menu was built for: enrolled, and stopped. */
+    private var menuState: Pair<Boolean, Boolean>? = null
+    private val shake = ShakeDetector()
+    private var sensors: SensorManager? = null
     private val refresher = object : Runnable {
         override fun run() {
             render()
@@ -40,13 +48,13 @@ class MainActivity : AppCompatActivity() {
         binding = ActivityMainBinding.inflate(layoutInflater)
         setContentView(binding.root)
         setSupportActionBar(binding.toolbar)
+        supportActionBar?.setDisplayShowTitleEnabled(false)
+        binding.toolbarTitle.text = AgentSettings.title(BuildConfig.SOLIDPING_VERSION, BuildConfig.VERSION_NAME)
         config = AgentConfig(this)
+        sensors = getSystemService(SensorManager::class.java)
 
-        fillSetupForm()
-        binding.customServer.setOnCheckedChangeListener { _, _ -> render() }
-        binding.customName.setOnCheckedChangeListener { _, _ -> render() }
-
-        binding.startStop.setOnClickListener { toggle() }
+        binding.token.setText(config.enrollmentToken)
+        binding.start.setOnClickListener { start() }
         binding.battery.setOnClickListener { requestBatteryExemption() }
 
         if (BuildConfig.DEBUG) applyDebugExtras(intent)
@@ -59,29 +67,27 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
-    /** Fills the pre-enrollment form from the saved config; switches off mean the defaults. */
-    private fun fillSetupForm() {
-        binding.token.setText(config.enrollmentToken)
-        binding.customServer.isChecked = config.customServer
-        binding.serverUrl.setText(if (config.customServer) config.serverUrl else "")
-        val customName = config.customAgentName
-        binding.customName.isChecked = customName != null
-        binding.agentName.setText(customName.orEmpty())
-        binding.agentNameLayout.placeholderText = AgentConfig.defaultName()
-    }
-
     override fun onCreateOptionsMenu(menu: Menu): Boolean {
         menuInflater.inflate(R.menu.main, menu)
         return true
     }
 
     override fun onPrepareOptionsMenu(menu: Menu): Boolean {
-        // Nothing to reset before enrollment.
+        // Nothing to reset before enrollment; stopping replaces the start button while running.
         menu.findItem(R.id.action_reset)?.isVisible = config.enrolled
+        menu.findItem(R.id.action_stop)?.isVisible = AgentState.phase != AgentState.Phase.STOPPED
         return super.onPrepareOptionsMenu(menu)
     }
 
     override fun onOptionsItemSelected(item: MenuItem): Boolean = when (item.itemId) {
+        R.id.action_settings -> {
+            startActivity(Intent(this, SettingsActivity::class.java))
+            true
+        }
+        R.id.action_stop -> {
+            AgentService.stop(this)
+            true
+        }
         R.id.action_reset -> {
             confirmReset()
             true
@@ -101,7 +107,7 @@ class MainActivity : AppCompatActivity() {
             .setPositiveButton(R.string.reset_confirm) { _, _ ->
                 AgentService.stop(this)
                 config.resetIdentity()
-                fillSetupForm()
+                binding.token.setText(config.enrollmentToken)
                 render()
                 Toast.makeText(this, R.string.reset_done, Toast.LENGTH_LONG).show()
             }
@@ -122,31 +128,46 @@ class MainActivity : AppCompatActivity() {
         extras.getString("serverUrl")?.let { config.serverUrl = it }
         extras.getString("token")?.let { config.enrollmentToken = it }
         extras.getString("name")?.let { config.customAgentName = it }
-        fillSetupForm()
+        binding.token.setText(config.enrollmentToken)
         if (extras.getBoolean("start") && config.startable) AgentService.start(this)
     }
 
     override fun onResume() {
         super.onResume()
         handler.post(refresher)
+        sensors?.getDefaultSensor(Sensor.TYPE_ACCELEROMETER)?.let {
+            sensors?.registerListener(this, it, SensorManager.SENSOR_DELAY_UI)
+        }
     }
 
     override fun onPause() {
+        sensors?.unregisterListener(this)
         handler.removeCallbacks(refresher)
         super.onPause()
     }
 
-    private fun toggle() {
-        if (AgentState.phase != AgentState.Phase.STOPPED) {
-            AgentService.stop(this)
-            return
+    override fun onSensorChanged(event: SensorEvent) {
+        val v = event.values
+        if (shake.onSample(v[0], v[1], v[2], System.currentTimeMillis())) reportBug()
+    }
+
+    override fun onAccuracyChanged(sensor: Sensor?, accuracy: Int) = Unit
+
+    /** Shake-to-report: the screen as it is, then the report form. */
+    private fun reportBug() {
+        val png = try {
+            val out = ByteArrayOutputStream()
+            binding.root.drawToBitmap().compress(android.graphics.Bitmap.CompressFormat.PNG, 100, out)
+            out.toByteArray()
+        } catch (e: Exception) {
+            null // Not laid out yet: the report goes without a screenshot.
         }
-        // Once enrolled the form is hidden: the saved server and name stay as they are.
-        if (!config.enrolled) {
-            config.serverUrl = SetupForm.serverUrl(binding.customServer.isChecked, binding.serverUrl.text.toString())
-            config.customAgentName = SetupForm.agentName(binding.customName.isChecked, binding.agentName.text.toString())
-            config.enrollmentToken = binding.token.text.toString()
-        }
+        BugReportActivity.open(this, png)
+    }
+
+    private fun start() {
+        // Once enrolled the token field is hidden; the server and name come from the settings.
+        if (!config.enrolled) config.enrollmentToken = binding.token.text.toString()
         if (!config.startable) {
             Toast.makeText(this, R.string.missing_config, Toast.LENGTH_LONG).show()
             return
@@ -166,24 +187,16 @@ class MainActivity : AppCompatActivity() {
             formatTime = { timeFormat.format(Date(it)) },
             withDuration = true,
         )
-        binding.statusDetails.text = AgentStatus.details(
-            enrolled = enrolled,
-            serverUrl = config.serverUrl,
-            agentName = config.agentName,
-            restarts = state.restarts,
-            solidpingVersion = BuildConfig.SOLIDPING_VERSION,
-        ).joinToString("\n")
-        binding.startStop.setText(if (state.phase == AgentState.Phase.STOPPED) R.string.start else R.string.stop)
+        val details = AgentStatus.details(enrolled = enrolled, restarts = state.restarts)
+        binding.statusDetails.text = details.joinToString("\n")
+        binding.statusDetails.visibility = visibleIf(details.isNotEmpty())
 
-        val form = SetupForm.of(enrolled, binding.customServer.isChecked, binding.customName.isChecked)
-        binding.setupForm.visibility = visibleIf(!enrolled)
-        binding.tokenLayout.visibility = visibleIf(form.token)
-        binding.customServer.visibility = visibleIf(form.customServerSwitch)
-        binding.serverUrlLayout.visibility = visibleIf(form.serverUrl)
-        binding.customName.visibility = visibleIf(form.customNameSwitch)
-        binding.agentNameLayout.visibility = visibleIf(form.agentName)
-        if (menuEnrolled != enrolled) {
-            menuEnrolled = enrolled
+        val stopped = state.phase == AgentState.Phase.STOPPED
+        binding.start.visibility = visibleIf(stopped)
+        binding.tokenLayout.visibility = visibleIf(!enrolled && stopped)
+        val menu = enrolled to stopped
+        if (menuState != menu) {
+            menuState = menu
             invalidateOptionsMenu()
         }
 

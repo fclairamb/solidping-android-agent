@@ -1,9 +1,7 @@
 package io.solidping.agent
 
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class AgentStatusTest {
@@ -66,13 +64,10 @@ class AgentStatusTest {
 
     @Test
     fun `details put one fact per line`() {
-        val enrolled = AgentStatus.details(true, "https://solidping.io", "Pixel 8", 0, "0.66.0")
-        assertEquals(listOf("Server: https://solidping.io", "Name: Pixel 8", "SolidPing 0.66.0"), enrolled)
-        enrolled.forEach { assertFalse(it.contains("·")) }
-
-        val notEnrolled = AgentStatus.details(false, "https://solidping.io", "Pixel 8", 3, "0.66.0")
-        assertEquals(listOf("Not enrolled", "3 restarts", "SolidPing 0.66.0"), notEnrolled)
-        assertTrue(AgentStatus.details(true, "u", "n", 1, "v").contains("1 restart"))
+        // Server, name and versions moved to the settings screen and the title.
+        assertEquals(emptyList<String>(), AgentStatus.details(enrolled = true, restarts = 0))
+        assertEquals(listOf("Not enrolled", "3 restarts"), AgentStatus.details(enrolled = false, restarts = 3))
+        assertEquals(listOf("1 restart"), AgentStatus.details(enrolled = true, restarts = 1))
     }
 
     @Test

@@ -25,7 +25,7 @@ log "video"
 adb shell screenrecord --time-limit 60 /sdcard/fgs-demo.mp4 &
 REC=$!
 sleep 1
-# The app, agent running: status, settings and the stop button.
+# The app, agent running: versions in the title, status, no start button.
 adb shell am start -W -n io.solidping.agent/.MainActivity >/dev/null
 shot 01-agent-running 4
 # Leave the app: the agent keeps running, its notification says so.
@@ -65,9 +65,9 @@ tap_text "Reset identity"
 shot review/05-reset-confirm 2
 tap_text "Reset"
 shot review/06-setup-form 2
-tap_text "Custom server URL"
-tap_text "Custom agent name"
-shot review/07-setup-form-custom 2
+tap_text "More options"
+tap_text "Settings"
+shot review/07-settings 2
 
 demo exit
 ls -lR "$OUT"
