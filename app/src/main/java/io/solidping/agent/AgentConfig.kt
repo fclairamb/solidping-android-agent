@@ -4,7 +4,7 @@ import android.content.Context
 import android.os.Build
 import java.io.File
 
-/** What the user typed on the setup screen, kept in app-private preferences. */
+/** What the user typed on the main and settings screens, kept in app-private preferences. */
 class AgentConfig(private val context: Context) {
     private val prefs = context.getSharedPreferences("agent", Context.MODE_PRIVATE)
 
@@ -31,7 +31,25 @@ class AgentConfig(private val context: Context) {
             prefs.edit().apply { if (name.isEmpty()) remove(KEY_NAME) else putString(KEY_NAME, name) }.apply()
         }
 
-    val customServer: Boolean get() = serverUrl.trimEnd('/') != DEFAULT_SERVER_URL
+    /**
+     * A server chosen in the settings while enrolled on another one. An identity belongs to one
+     * server: it applies after "Reset identity".
+     */
+    var pendingServerUrl: String?
+        get() = prefs.getString(KEY_PENDING_SERVER_URL, null)?.takeIf { it.isNotBlank() }
+        set(value) {
+            prefs.edit().apply { if (value.isNullOrBlank()) remove(KEY_PENDING_SERVER_URL) else putString(KEY_PENDING_SERVER_URL, value) }.apply()
+        }
+
+    var logLevel: LogLevel
+        get() = LogLevel.fromEnv(prefs.getString(KEY_LOG_LEVEL, null))
+        set(value) = prefs.edit().putString(KEY_LOG_LEVEL, value.env).apply()
+
+    var maxIdle: MaxIdle
+        get() = MaxIdle.fromEnv(prefs.getString(KEY_MAX_IDLE, null))
+        set(value) {
+            prefs.edit().apply { if (value.env == null) remove(KEY_MAX_IDLE) else putString(KEY_MAX_IDLE, value.env) }.apply()
+        }
 
     /** Whether the agent should run; read by the boot receiver. */
     var enabled: Boolean
@@ -67,6 +85,7 @@ class AgentConfig(private val context: Context) {
             "SP_AGENT_WRAPPER_NAME" to WRAPPER_NAME,
             "SP_AGENT_WRAPPER_VERSION" to BuildConfig.VERSION_NAME,
             "SP_AGENT_OS_NAME" to "Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})",
+            "SP_LOG_LEVEL" to logLevel.env,
             "HOME" to context.filesDir.absolutePath,
             "TMPDIR" to context.cacheDir.absolutePath,
         )
@@ -74,6 +93,7 @@ class AgentConfig(private val context: Context) {
         if (serverUrl.startsWith("http://", ignoreCase = true)) {
             env["SP_AGENT_ALLOW_INSECURE_SERVER"] = "true"
         }
+        maxIdle.env?.let { env["SP_AGENT_MAX_IDLE"] = it }
         if (!enrolled && enrollmentToken.isNotBlank()) {
             env["SP_AGENT_ENROLLMENT_TOKEN"] = enrollmentToken
         }
@@ -83,6 +103,10 @@ class AgentConfig(private val context: Context) {
     /** Deletes the identity: the agent must be revoked in the dashboard and enrolled again. */
     fun resetIdentity() {
         keysFile.delete()
+        pendingServerUrl?.let {
+            serverUrl = it
+            pendingServerUrl = null
+        }
     }
 
     companion object {
@@ -95,6 +119,9 @@ class AgentConfig(private val context: Context) {
         private const val KEY_TOKEN = "enrollmentToken"
         private const val KEY_NAME = "agentName"
         private const val KEY_ENABLED = "enabled"
+        private const val KEY_PENDING_SERVER_URL = "pendingServerUrl"
+        private const val KEY_LOG_LEVEL = "logLevel"
+        private const val KEY_MAX_IDLE = "maxIdle"
 
         fun defaultName(): String {
             val manufacturer = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }

@@ -110,22 +110,13 @@ object AgentStatus {
         AgentState.Phase.BACKING_OFF -> if (lastExit != null) "Restarting after $lastExit" else "Restarting…"
     }
 
-    /** Detail lines under the headline, one fact per line so a narrow screen never cuts one. */
-    fun details(
-        enrolled: Boolean,
-        serverUrl: String,
-        agentName: String,
-        restarts: Int,
-        solidpingVersion: String,
-    ): List<String> = buildList {
-        if (enrolled) {
-            add("Server: $serverUrl")
-            add("Name: $agentName")
-        } else {
-            add("Not enrolled")
-        }
+    /**
+     * Detail lines under the headline, one fact per line so a narrow screen never cuts one. The
+     * server and the name live in the settings screen, the versions in the title.
+     */
+    fun details(enrolled: Boolean, restarts: Int): List<String> = buildList {
+        if (!enrolled) add("Not enrolled")
         if (restarts > 0) add(if (restarts == 1) "1 restart" else "$restarts restarts")
-        add("SolidPing $solidpingVersion")
     }
 
     /** "45s", "12m 03s", "3h 05m", "2d 4h". */

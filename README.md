@@ -12,8 +12,14 @@ Status: early. The plan is in [`specs/done/2026/12/2026-12-08-01-android-agent-a
 ## Use
 
 1. In the SolidPing dashboard, create a private location and copy its enrollment token (`spe_...`).
-2. Install the APK, enter the server URL and the token, press "Start agent".
+2. Install the APK, enter the token, press "Start agent". For a server other than solidping.io,
+   set its URL first in ⋮ → Settings.
 3. Disable battery optimisation when asked, and keep the phone plugged in.
+
+The agent is stopped from ⋮ → Stop agent. ⋮ → Settings holds the server URL, the agent name, the
+log level (`SP_LOG_LEVEL`) and the max idle delay (`SP_AGENT_MAX_IDLE`). Shaking the phone opens a
+bug report (screenshot, comment, logs), sent to the server's bug report API when it offers one,
+by email to support@solidping.io otherwise.
 
 ## Build
 

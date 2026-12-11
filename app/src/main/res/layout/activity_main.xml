@@ -6,11 +6,22 @@
     android:fitsSystemWindows="true"
     android:orientation="vertical">
 
+    <!-- The title carries both versions and may take two lines on a narrow phone, which the
+         toolbar's own title cannot do: it is a TextView of its own. -->
     <com.google.android.material.appbar.MaterialToolbar
         android:id="@+id/toolbar"
         android:layout_width="match_parent"
-        android:layout_height="?attr/actionBarSize"
-        app:title="@string/app_name" />
+        android:layout_height="wrap_content"
+        android:minHeight="?attr/actionBarSize">
+
+        <TextView
+            android:id="@+id/toolbarTitle"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:maxLines="2"
+            android:paddingVertical="8dp"
+            android:textAppearance="?attr/textAppearanceTitleMedium" />
+    </com.google.android.material.appbar.MaterialToolbar>
 
     <ScrollView
         android:layout_width="match_parent"
@@ -38,75 +49,31 @@
                 android:textAppearance="?attr/textAppearanceBodyMedium"
                 android:textIsSelectable="true" />
 
-            <!-- Shown until the agent is enrolled; reset identity brings it back. -->
-            <LinearLayout
-                android:id="@+id/setupForm"
+            <!-- Shown until the agent is enrolled; reset identity brings it back. The server and the
+                 name are in the settings screen (overflow menu). -->
+            <com.google.android.material.textfield.TextInputLayout
+                android:id="@+id/tokenLayout"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:orientation="vertical">
+                android:hint="@string/enrollment_token"
+                app:helperText="@string/enrollment_token_hint">
 
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/tokenLayout"
+                <com.google.android.material.textfield.TextInputEditText
+                    android:id="@+id/token"
                     android:layout_width="match_parent"
                     android:layout_height="wrap_content"
-                    android:hint="@string/enrollment_token"
-                    app:helperText="@string/enrollment_token_hint">
+                    android:inputType="textPassword" />
+            </com.google.android.material.textfield.TextInputLayout>
 
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/token"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textPassword" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/customServer"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/custom_server" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/serverUrlLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/server_url">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/serverUrl"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="textUri" />
-                </com.google.android.material.textfield.TextInputLayout>
-
-                <com.google.android.material.materialswitch.MaterialSwitch
-                    android:id="@+id/customName"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:minHeight="48dp"
-                    android:text="@string/custom_name" />
-
-                <com.google.android.material.textfield.TextInputLayout
-                    android:id="@+id/agentNameLayout"
-                    android:layout_width="match_parent"
-                    android:layout_height="wrap_content"
-                    android:hint="@string/agent_name">
-
-                    <com.google.android.material.textfield.TextInputEditText
-                        android:id="@+id/agentName"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:inputType="text" />
-                </com.google.android.material.textfield.TextInputLayout>
-            </LinearLayout>
-
+            <!-- Only while stopped: a running agent is stopped from the overflow menu. -->
             <com.google.android.material.button.MaterialButton
-                android:id="@+id/startStop"
+                android:id="@+id/start"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:layout_marginTop="12dp"
-                android:minHeight="56dp"
-                android:text="@string/start" />
+                android:minHeight="48dp"
+                android:text="@string/start"
+                app:icon="@drawable/ic_play" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/battery"
