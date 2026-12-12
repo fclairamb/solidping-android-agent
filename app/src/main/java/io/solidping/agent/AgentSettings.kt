@@ -19,12 +19,12 @@ enum class LogLevel(val env: String, val label: String) {
 
 /**
  * The longest silence the agent asks for on its websocket, passed as SP_AGENT_MAX_IDLE
- * (solidping PR 1355). [env] null keeps the server's default cadence; "auto" lets the agent grow
- * the window while the network holds. Binaries that predate the variable ignore it.
+ * (solidping PR 1355). [env] null keeps the server's default cadence. Binaries that predate the
+ * variable ignore it. There is no "auto" choice: the agent refuses it ("invalid
+ * SP_AGENT_MAX_IDLE") and would never start; a stored "auto" reads back as [DEFAULT].
  */
 enum class MaxIdle(val env: String?, val label: String, val seconds: Int) {
     DEFAULT(null, "Server default", 0),
-    AUTO("auto", "Auto", 0),
     ONE_MINUTE("1m", "1 min", 60),
     TWO_MINUTES("2m", "2 min", 120),
     FOUR_MINUTES("4m", "4 min", 240),

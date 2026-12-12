@@ -23,5 +23,14 @@ object AgentState {
         }
     }
 
+    /**
+     * A line written by the app itself, not by the agent: marked so that it never reads as the
+     * agent's output, and so that something shows even when the agent's log level is quiet.
+     */
+    fun app(line: String) = log(AppLog.line(line))
+
+    /** Empties the log: a restart for new settings starts a fresh one. */
+    fun clear() = synchronized(lines) { lines.clear() }
+
     fun logs(): String = synchronized(lines) { lines.joinToString("\n") }
 }

@@ -8,8 +8,8 @@
     <string name="start">Start agent</string>
     <string name="stop">Stop agent</string>
     <string name="reset">Reset identity</string>
-    <string name="battery_exemption">Disable battery optimisation</string>
-    <string name="battery_hint">Choose \"All apps\", find SolidPing Agent and set it to \"Don\'t optimise\".</string>
+    <string name="battery_exemption">Battery optimisation is on: tap to turn it off</string>
+    <string name="battery_hint">Find SolidPing Agent and choose \"Don\'t optimise\", \"Unrestricted\" or \"Allow background activity\", depending on the phone. Never \"Restrict\".</string>
     <string name="privacy_policy">Privacy policy</string>
     <string name="logs">Logs</string>
     <string name="channel_name">Agent status</string>
@@ -28,7 +28,6 @@
     <string name="log_level_hint">Passed to the agent as SP_LOG_LEVEL. A running agent restarts to apply it.</string>
     <string name="max_idle">Max idle delay</string>
     <string name="max_idle_default_hint">The server checks the connection as often as it always did.</string>
-    <string name="max_idle_auto_hint">Starts at 1 min and grows after each window the network holds, up to 30 min. When the link drops, it goes back to the last value that held.</string>
     <string name="max_idle_fixed_hint">Less traffic on mobile data. The dashboard shows the agent offline after %1$s without news.</string>
     <string name="max_idle_suffix">Passed to the agent as SP_AGENT_MAX_IDLE (agents that predate it ignore it). A running agent restarts to apply it.</string>
     <string name="enrolled_note">This agent is enrolled on %1$s. A new server applies after Reset identity and a new enrollment token.</string>
