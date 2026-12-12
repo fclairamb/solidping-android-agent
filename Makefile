@@ -1,5 +1,5 @@
 # SolidPing version embedded in the APK. Bumped by hand (or Renovate) when a server release ships.
-SOLIDPING_VERSION ?= 0.67.1
+SOLIDPING_VERSION ?= 0.68.0
 # Where the solidping sources come from: a checkout to reuse (e.g. ../solidping), else a clone.
 SOLIDPING_SRC ?= .solidping-src
 # Lowest Android API level, must match minSdk in app/build.gradle.kts.
