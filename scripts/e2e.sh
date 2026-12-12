@@ -13,6 +13,11 @@ AGENT_SERVER_URL=${AGENT_SERVER_URL:-http://10.0.2.2:4000}
 ORG=test
 REGION=phone
 DEADLINE_SECONDS=${DEADLINE_SECONDS:-300}
+# ICMP is informational: once the required checks have answered, wait this long for it at most.
+# Where it works (API 29, 34) it answers in the same 20 s cycle as HTTP. On API 24 no ICMP result
+# ever arrives (most likely no ping socket for apps there), and waiting the full deadline for it
+# made that job 5 minutes slower than the others, which read as a hang.
+ICMP_GRACE_SECONDS=${ICMP_GRACE_SECONDS:-45}
 # The store screenshots show it: CI sets a realistic one where it captures them.
 AGENT_NAME=${AGENT_NAME:-e2e-emulator}
 
@@ -90,6 +95,12 @@ while [ $SECONDS -lt $end ]; do
     if [ -n "$r" ]; then STATUS[$k]=$(jq -r .status <<<"$r"); log "$k: $r"; else pending=1; fi
   done
   [ $pending -eq 0 ] && break
+  # Only ICMP left: shorten the deadline to the grace period, once.
+  if [ -n "${STATUS[http-dns]:-}" ] && [ -n "${STATUS[http-host]:-}" ] && [ -z "${icmp_grace:-}" ]; then
+    icmp_grace=1
+    end=$((SECONDS + ICMP_GRACE_SECONDS < end ? SECONDS + ICMP_GRACE_SECONDS : end))
+    log "required checks answered, waiting ${ICMP_GRACE_SECONDS}s at most for icmp"
+  fi
   sleep 10
 done
 
