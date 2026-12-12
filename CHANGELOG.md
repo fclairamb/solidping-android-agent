@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.5.1](https://github.com/fclairamb/solidping-android-agent/compare/v0.5.0...v0.5.1) (2026-12-12)
+
+
+### Bug Fixes
+
+* clean restart on new settings, app status lines and clearer battery hint ([#31](https://github.com/fclairamb/solidping-android-agent/issues/31)) ([d984871](https://github.com/fclairamb/solidping-android-agent/commit/d98487174554c7436ed05efb07348f6ea4431211))
+
 ## [0.5.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
