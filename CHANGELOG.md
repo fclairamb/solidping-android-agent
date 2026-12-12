@@ -5,9 +5,8 @@
 
 ### Features
 
-* **deps:** update dependency fclairamb/solidping to v0.67.1 ([#24](https://github.com/fclairamb/solidping-android-agent/issues/24)) ([0578657](https://github.com/fclairamb/solidping-android-agent/commit/0578657e1028751d0f18520216daa79dae48356c))
-* **deps:** update dependency fclairamb/solidping to v0.68.0 ([#28](https://github.com/fclairamb/solidping-android-agent/issues/28)) ([7303730](https://github.com/fclairamb/solidping-android-agent/commit/730373078bcc929df3e7cd3bc04e759d6563ff8a))
-* settings screen, menu stop, shake-to-report and versions in the title ([#27](https://github.com/fclairamb/solidping-android-agent/issues/27)) ([018b9c2](https://github.com/fclairamb/solidping-android-agent/commit/018b9c2bf1b4939a808969c2d20db050f4b2fbd9))
+* settings screen (server URL, agent name, log level, max idle delay), Stop agent moved to the menu, shake to report a bug, and the agent and app versions in the title ([#27](https://github.com/fclairamb/solidping-android-agent/issues/27)) ([018b9c2](https://github.com/fclairamb/solidping-android-agent/commit/018b9c2bf1b4939a808969c2d20db050f4b2fbd9))
+* **agent:** bundle the SolidPing agent v0.68.0 (was v0.67.0) ([#24](https://github.com/fclairamb/solidping-android-agent/issues/24), [#28](https://github.com/fclairamb/solidping-android-agent/issues/28)) ([0578657](https://github.com/fclairamb/solidping-android-agent/commit/0578657e1028751d0f18520216daa79dae48356c), [7303730](https://github.com/fclairamb/solidping-android-agent/commit/730373078bcc929df3e7cd3bc04e759d6563ff8a))
 
 ## [0.4.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.3.0...v0.4.0) (2026-12-10)
 
