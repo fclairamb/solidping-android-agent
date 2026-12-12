@@ -72,7 +72,7 @@ class AgentSettingsTest {
     fun `name, level and idle changes restart the agent`() {
         assertTrue(change(enrolled = true, name = "Office phone").restart)
         assertTrue(change(enrolled = true, level = LogLevel.DEBUG).restart)
-        assertTrue(change(enrolled = true, idle = MaxIdle.AUTO).restart)
+        assertTrue(change(enrolled = true, idle = MaxIdle.FOUR_MINUTES).restart)
     }
 
     private companion object {

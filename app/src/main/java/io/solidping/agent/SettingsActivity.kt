@@ -54,7 +54,6 @@ class SettingsActivity : AppCompatActivity() {
     private fun renderIdleHelp() {
         val what = when (idle) {
             MaxIdle.DEFAULT -> getString(R.string.max_idle_default_hint)
-            MaxIdle.AUTO -> getString(R.string.max_idle_auto_hint)
             else -> getString(
                 R.string.max_idle_fixed_hint,
                 AgentSettings.formatSeconds(AgentSettings.offlineAfterSeconds(idle)),

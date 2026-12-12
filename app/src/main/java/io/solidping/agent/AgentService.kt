@@ -18,6 +18,7 @@ import android.util.Log
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
+import java.io.IOException
 import java.util.Date
 import java.util.concurrent.TimeUnit
 
@@ -46,7 +47,9 @@ class AgentService : Service() {
         if (intent?.action == ACTION_RESTART) {
             if (running && process != null) {
                 restartRequested = true
-                AgentState.log("restarting the agent to apply the settings")
+                // A fresh log: what follows is the agent with the new settings.
+                AgentState.clear()
+                AgentState.app("settings changed, restarting the agent")
                 Thread(::stopProcess, "agent-restart").start()
             }
             return START_STICKY
@@ -89,45 +92,60 @@ class AgentService : Service() {
             val config = AgentConfig(this)
             if (!config.binary.canExecute()) {
                 Log.e(LOG_TAG, "agent binary missing at ${config.binary}")
-                AgentState.log("agent binary missing at ${config.binary} (build it with `make agent`)")
+                AgentState.app("agent binary missing at ${config.binary} (build it with `make agent`)")
                 setPhase(AgentState.Phase.STOPPED)
                 stopSelf()
                 return
             }
 
             val startedAt = System.currentTimeMillis()
+            var proc: Process? = null
             try {
                 setPhase(AgentState.Phase.STARTING)
                 val builder = ProcessBuilder(config.binary.absolutePath, "serve")
                     .directory(filesDir)
                     .redirectErrorStream(true)
                 builder.environment().putAll(config.environment())
-                val proc = builder.start()
+                proc = builder.start()
                 process = proc
                 AgentState.startedAtMillis = startedAt
                 AgentState.health = Health()
                 setPhase(AgentState.Phase.RUNNING)
+                AgentState.app(AppLog.started(config.logLevel))
 
-                proc.inputStream.bufferedReader().useLines { lines ->
-                    for (line in lines) {
-                        AgentState.log(line)
-                        Log.i(LOG_TAG, line)
-                        // The enrollment token is one-shot: drop it once the identity exists.
-                        if (config.enrollmentToken.isNotEmpty() && config.enrolled) {
-                            config.enrollmentToken = ""
+                try {
+                    proc.inputStream.bufferedReader().useLines { lines ->
+                        for (line in lines) {
+                            AgentState.log(line)
+                            Log.i(LOG_TAG, line)
+                            // The enrollment token is one-shot: drop it once the identity exists.
+                            if (config.enrollmentToken.isNotEmpty() && config.enrolled) {
+                                config.enrollmentToken = ""
+                            }
                         }
                     }
+                } catch (e: IOException) {
+                    // Stopping the process closes its output under the reader: expected when
+                    // we stop it, a failure otherwise.
+                    if (running && !restartRequested) throw e
                 }
+                // Wait for the exit, so that the next agent never starts beside the old one
+                // (both would want the health port and the database).
                 val code = proc.waitFor()
-                AgentState.lastExit = "exit code $code"
-                AgentState.log("agent exited with code $code")
-                Log.w(LOG_TAG, "agent exited with code $code")
+                if (running && !restartRequested) {
+                    AgentState.lastExit = "exit code $code"
+                    AgentState.app("agent exited with code $code")
+                    Log.w(LOG_TAG, "agent exited with code $code")
+                } else {
+                    AgentState.app("agent stopped")
+                }
             } catch (e: InterruptedException) {
                 break
             } catch (e: Exception) {
                 AgentState.lastExit = e.toString()
-                AgentState.log("agent failed: $e")
+                AgentState.app("agent failed: $e")
                 Log.e(LOG_TAG, "agent failed", e)
+                proc?.destroy()
             } finally {
                 process = null
                 AgentState.health = Health()
@@ -177,6 +195,7 @@ class AgentService : Service() {
                         Log.w(LOG_TAG, line)
                     }
                     if (next.kind != previous.kind) {
+                        AppLog.healthChange(previous, next)?.let(AgentState::app)
                         Log.i(LOG_TAG, if (next.connected) "health: connected" else "health: not connected")
                         updateNotification()
                     }
