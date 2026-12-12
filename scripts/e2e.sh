@@ -35,22 +35,26 @@ case "$ENROLL" in spe_*) ;; *) echo "no enrollment token: $ENROLL"; exit 1 ;; es
 log "install and start the app"
 # sys.boot_completed=1 does not mean the package manager answers yet: an install right after
 # boot can fail with "Failure calling service package: Broken pipe". Wait for it, then retry.
+# Every adb call gets a timeout: on the API 24 image an install has hung once with no output
+# until the job's 40-minute limit cancelled it. A hung call is killed and retried instead.
 for _ in $(seq 60); do
-  adb shell pm path android 2>/dev/null | grep -q '^package:' && break
+  timeout 10 adb shell pm path android 2>/dev/null | grep -q '^package:' && break
   sleep 2
 done
 for attempt in 1 2 3; do
-  adb install -r "$APK" && break
+  timeout 180 adb install -r "$APK" && break
   [ "$attempt" = 3 ] && exit 1
-  log "install failed (attempt $attempt), retrying"
+  log "install failed or timed out (attempt $attempt), retrying"
+  timeout 30 adb reconnect offline >/dev/null 2>&1 || true
+  timeout 120 adb wait-for-device || true
   sleep 10
 done
-adb shell pm grant io.solidping.agent android.permission.POST_NOTIFICATIONS 2>/dev/null || true
-adb logcat -c
+timeout 30 adb shell pm grant io.solidping.agent android.permission.POST_NOTIFICATIONS 2>/dev/null || true
+timeout 30 adb logcat -c
 adb logcat -v time -s SolidPingAgent:V > agent-logcat.txt &
 LOGCAT_PID=$!
 trap 'kill $LOGCAT_PID 2>/dev/null || true' EXIT
-adb shell am start -W -n io.solidping.agent/.MainActivity \
+timeout 120 adb shell am start -W -n io.solidping.agent/.MainActivity \
   --es serverUrl "$AGENT_SERVER_URL" --es token "$ENROLL" --es name "$(printf %s "$AGENT_NAME" | sed 's/ /\\ /g')" --ez start true
 
 log "wait for the agent to enroll"
