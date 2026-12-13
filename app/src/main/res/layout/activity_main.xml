@@ -23,16 +23,14 @@
             android:textAppearance="?attr/textAppearanceTitleMedium" />
     </com.google.android.material.appbar.MaterialToolbar>
 
-    <ScrollView
+    <!-- Status, controls and the logs title stay pinned under the toolbar, like the versions; only
+         the logs scroll, below them. -->
+    <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1">
-
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:orientation="vertical"
-            android:padding="16dp">
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingTop="16dp">
 
             <!-- The state on its own line, the facts below it one per line: nothing wraps mid-way. -->
             <TextView
@@ -90,13 +88,24 @@
                 android:text="@string/logs"
                 android:textAppearance="?attr/textAppearanceTitleSmall" />
 
-            <TextView
-                android:id="@+id/logs"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:fontFamily="monospace"
-                android:textIsSelectable="true"
-                android:textSize="11sp" />
-        </LinearLayout>
+    </LinearLayout>
+
+    <!-- Follows new lines while at the bottom (MainActivity, LogFollow). -->
+    <ScrollView
+        android:id="@+id/logsScroll"
+        android:layout_width="match_parent"
+        android:layout_height="0dp"
+        android:layout_weight="1"
+        android:paddingHorizontal="16dp"
+        android:paddingBottom="16dp"
+        android:clipToPadding="false">
+
+        <TextView
+            android:id="@+id/logs"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:fontFamily="monospace"
+            android:textIsSelectable="true"
+            android:textSize="11sp" />
     </ScrollView>
 </LinearLayout>

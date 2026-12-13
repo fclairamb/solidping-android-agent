@@ -36,6 +36,8 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
     private var menuState: Pair<Boolean, Boolean>? = null
     private val shake = ShakeDetector()
     private var sensors: SensorManager? = null
+    /** Whether the logs follow new lines: true until the user scrolls up (see LogFollow). */
+    private var followLogs = true
     private val refresher = object : Runnable {
         override fun run() {
             render()
@@ -56,6 +58,9 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         binding.token.setText(config.enrollmentToken)
         binding.start.setOnClickListener { start() }
         binding.battery.setOnClickListener { requestBatteryExemption() }
+        binding.logsScroll.setOnScrollChangeListener { _, _, scrollY, _, _ ->
+            followLogs = LogFollow.atBottom(scrollY, binding.logsScroll.height, binding.logs.height)
+        }
 
         if (BuildConfig.DEBUG) applyDebugExtras(intent)
 
@@ -201,7 +206,19 @@ class MainActivity : AppCompatActivity(), SensorEventListener {
         }
 
         binding.battery.visibility = visibleIf(!batteryExempt())
-        binding.logs.text = state.logs()
+        // Only on a change: setting the same text every second re-laid the view out and threw the
+        // reader back while they scrolled.
+        val logs = state.logs()
+        if (binding.logs.text.toString() != logs) {
+            binding.logs.text = logs
+            if (followLogs) scrollLogsToBottom()
+        }
+    }
+
+    private fun scrollLogsToBottom() {
+        // After the layout pass, so the new height is known. scrollTo, not fullScroll: fullScroll
+        // moves the focus, which the selectable text view would take.
+        binding.logsScroll.post { binding.logsScroll.scrollTo(0, binding.logs.height) }
     }
 
     private fun visibleIf(visible: Boolean) = if (visible) View.VISIBLE else View.GONE
