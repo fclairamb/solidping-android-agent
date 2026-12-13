@@ -1,5 +1,13 @@
 # Changelog
 
+## [0.5.1](https://github.com/fclairamb/solidping-android-agent/compare/v0.5.0...v0.5.1) (2026-12-13)
+
+
+### Bug Fixes
+
+* new settings now restart the agent cleanly (the old one is fully stopped first), the app logs its own status lines, and the battery-optimization hint is clearer ([#31](https://github.com/fclairamb/solidping-android-agent/issues/31)) ([d984871](https://github.com/fclairamb/solidping-android-agent/commit/d98487174554c7436ed05efb07348f6ea4431211))
+* the logs scroll to follow new lines (scrolling up pauses it) and the status stays pinned on top ([#33](https://github.com/fclairamb/solidping-android-agent/issues/33)) ([be9875a](https://github.com/fclairamb/solidping-android-agent/commit/be9875a3c937a8c964b068c98dd852fc90674359))
+
 ## [0.5.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.4.0...v0.5.0) (2026-12-12)
 
 
