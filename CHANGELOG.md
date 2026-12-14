@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.5.1...v0.6.0) (2026-12-14)
+
+
+### Features
+
+* **deps:** update dependency fclairamb/solidping to v0.69.0 ([#34](https://github.com/fclairamb/solidping-android-agent/issues/34)) ([c758452](https://github.com/fclairamb/solidping-android-agent/commit/c758452d0386b3576ea1bb16b41e255e3f41bbd6))
+
 ## [0.5.1](https://github.com/fclairamb/solidping-android-agent/compare/v0.5.0...v0.5.1) (2026-12-13)
 
 
