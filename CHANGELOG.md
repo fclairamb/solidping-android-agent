@@ -5,8 +5,7 @@
 
 ### Features
 
-* **deps:** update dependency fclairamb/solidping to v0.71.0 ([#41](https://github.com/fclairamb/solidping-android-agent/issues/41)) ([f0a3b3a](https://github.com/fclairamb/solidping-android-agent/commit/f0a3b3a53d7319f2143e66a13766ee3b89792d11))
-* **deps:** update dependency fclairamb/solidping to v0.72.0 ([#43](https://github.com/fclairamb/solidping-android-agent/issues/43)) ([f019d80](https://github.com/fclairamb/solidping-android-agent/commit/f019d8091c155e010bc848e6a45a941175fd59ab))
+* the bundled SolidPing agent is now v0.72.0 ([#41](https://github.com/fclairamb/solidping-android-agent/issues/41), [#43](https://github.com/fclairamb/solidping-android-agent/issues/43)) ([f0a3b3a](https://github.com/fclairamb/solidping-android-agent/commit/f0a3b3a53d7319f2143e66a13766ee3b89792d11), [f019d80](https://github.com/fclairamb/solidping-android-agent/commit/f019d8091c155e010bc848e6a45a941175fd59ab))
 
 ## [0.7.0](https://github.com/fclairamb/solidping-android-agent/compare/v0.6.0...v0.7.0) (2026-12-17)
 
